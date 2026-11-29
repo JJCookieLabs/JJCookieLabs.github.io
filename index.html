@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header><a class="brand" href="./s_index.html">🍪 JJCookieLabs <span class="pill">Éducation</span></a><nav><a href="./index.html">Accueil</a><button class="secondary" id="themeBtn" type="button" aria-label="Changer le thème">◐ Thème</button></nav></header>
+<header><a class="brand" href="./index.html">🍪 JJCookieLabs <span class="pill">Éducation</span></a><nav><a href="./index.html">Accueil</a><button type="button" class="secondary" id="secretPortalBtn" title="Accès au portail secret">🔐 Portail secret</button><button class="secondary" id="themeBtn" type="button" aria-label="Changer le thème">◐ Thème</button></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">Apprendre en expérimentant</div><h1>Laboratoire éducatif</h1><p class="muted">Mathématiques, français, sciences, programmation et entraînement. Gratuit, sans inscription et utilisable directement dans le navigateur.</p></section>
 <div class="layout">
@@ -120,4 +120,35 @@ $("timerReset").onclick=()=>{pauseTimer();const mins=Number($("timerMinutes").va
 $("timerMinutes").onchange=()=>$("timerReset").click();
 renderStats();newMath();newFraction();updateUnits();quiz("fr");quiz("science");quiz("code");nextCard();renderTimer();
 showTool(decodeURIComponent(location.hash.slice(1))||"dashboard");
-</script></body></html>
+</script>
+<script>
+"use strict";
+// Easter egg : contrôle d'accès ludique uniquement.
+// Les fichiers statiques GitHub Pages restent accessibles via leur URL.
+(()=>{
+  const secret="COOKIE42";
+  const dialog=document.createElement("dialog");
+  dialog.id="secretPortalDialog";
+  dialog.setAttribute("aria-label","Cheatcode du portail");
+  dialog.style.cssText="max-width:min(420px,calc(100vw - 32px));width:100%;border:1px solid var(--border);border-radius:16px;padding:24px;background:var(--panel);color:var(--text);box-shadow:0 12px 70px #0008";
+  const title=document.createElement("h2");title.textContent="🔐 Portail secret";
+  const desc=document.createElement("p");desc.textContent="Entre le cheatcode pour déverrouiller le passage vers le portail.";
+  const form=document.createElement("form");form.method="dialog";
+  const lbl=document.createElement("label");lbl.htmlFor="secretCode";lbl.textContent="Cheatcode";
+  const input=document.createElement("input");input.id="secretCode";input.type="password";input.required=true;input.autocomplete="off";input.placeholder="Entre ton cheatcode";
+  const status=document.createElement("p");status.setAttribute("role","status");status.style.color="var(--bad)";status.style.minHeight="1.5em";
+  const controls=document.createElement("div");controls.className="actions";
+  const submit=document.createElement("button");submit.className="primary";submit.type="submit";submit.textContent="Déverrouiller";
+  const cancel=document.createElement("button");cancel.className="secondary";cancel.type="button";cancel.textContent="Annuler";cancel.addEventListener("click",()=>dialog.close());
+  controls.append(submit,cancel);form.append(lbl,input,status,controls);dialog.append(title,desc,form);document.body.append(dialog);
+  const open=()=>{input.value="";status.textContent="";dialog.showModal();input.focus()};
+  document.getElementById("secretPortalBtn")?.addEventListener("click",open);
+  document.getElementById("footerPortalBtn")?.addEventListener("click",open);
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(input.value.trim().toUpperCase()===secret){window.location.assign("./s_index.html")}
+    else{status.textContent="Cheatcode incorrect. Réessaie !";input.select()}
+  });
+})();
+</script>
+</body></html>
