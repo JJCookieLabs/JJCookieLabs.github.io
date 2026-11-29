@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header><a class="brand" href="./index.html">🍪 JJCookieLabs <span class="pill">Éducation</span></a><nav><a href="./index.html">Accueil</a><button type="button" class="secondary" id="secretPortalBtn" title="Accès au portail secret">🔐 Portail secret</button><button class="secondary" id="themeBtn" type="button" aria-label="Changer le thème">◐ Thème</button></nav></header>
+<header><a class="brand" href="./index.html">🍪 JJCookieLabs <span class="pill">Éducation</span></a><nav><a href="./index.html">Accueil</a><button class="secondary" id="themeBtn" type="button" aria-label="Changer le thème">◐ Thème</button></nav></header>
 <main>
 <section class="hero"><div class="eyebrow">Apprendre en expérimentant</div><h1>Laboratoire éducatif</h1><p class="muted">Mathématiques, français, sciences, programmation et entraînement. Gratuit, sans inscription et utilisable directement dans le navigateur.</p></section>
 <div class="layout">
@@ -142,8 +142,7 @@ showTool(decodeURIComponent(location.hash.slice(1))||"dashboard");
   const cancel=document.createElement("button");cancel.className="secondary";cancel.type="button";cancel.textContent="Annuler";cancel.addEventListener("click",()=>dialog.close());
   controls.append(submit,cancel);form.append(lbl,input,status,controls);dialog.append(title,desc,form);document.body.append(dialog);
   const open=()=>{input.value="";status.textContent="";dialog.showModal();input.focus()};
-  document.getElementById("secretPortalBtn")?.addEventListener("click",open);
-  document.getElementById("footerPortalBtn")?.addEventListener("click",open);
+  document.querySelector("header a.brand")?.addEventListener("click",event=>{event.preventDefault();open()});
   form.addEventListener("submit",e=>{
     e.preventDefault();
     if(input.value.trim().toUpperCase()===secret){window.location.assign("./s_index.html")}
