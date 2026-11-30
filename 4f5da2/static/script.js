@@ -3,6 +3,24 @@ document.getElementById("brandLogo").src=document.getElementById("appIcon").href
 
 const He={aim:"aime",ado:"adore",det:"d\xE9teste",pre:"pr\xE9f\xE8re",prl:"parle \xE0",dsc:"discute avec",dir:"dit",dmd:"demande",rep:"r\xE9pond \xE0",rct:"raconte",avo:"avoue",ann:"annonce",acc:"accepte",ref:"refuse",rgd:"regarde",voi:"voit",eco:"\xE9coute",ent:"entend",don:"donne",rcv:"re\xE7oit",env:"envoie",ecr:"\xE9crit",apl:"appelle",ctc:"contacte",rnc:"rencontre",rtv:"retrouve",ven:"vient",par:"part",all:"va",rst:"reste",srt:"sort",rnt:"rentre",srr:"sourit \xE0",rir:"rit",plr:"pleure",rgg:"rougit",pns:"pense \xE0",cro:"croit",sav:"sait",cmp:"comprend",vou:"veut",pou:"peut",ess:"essaie",att:"attend",com:"commence",cnt:"continue",arr:"arr\xEAte",fin:"finit",qui:"quitte",sep:"se s\xE9pare de",ign:"ignore",evt:"\xE9vite",aid:"aide",rmc:"remercie",exc:"s\u2019excuse",pdn:"pardonne",prm:"promet",oub:"oublie",jou:"joue",tra:"travaille",trv:"trouve",etr:"est",avr:"a",fai:"fait",dev:"devient"};
 
+function crshCodeLine(line){
+let brackets=0,braces=0;
+for(let i=0;i<line.length;i++){
+if(!brackets&&!braces){
+if(line.startsWith("//",i))return line.slice(0,i);
+if(line.startsWith("<=",i)){
+const custom=line.slice(i).match(/^<=[^<>\[\]{}\r\n]+=>/);
+if(custom){i+=custom[0].length-1;continue}
+}
+}
+if(line[i]==="[")brackets++;
+else if(line[i]==="]")brackets=Math.max(0,brackets-1);
+else if(line[i]==="{")braces++;
+else if(line[i]==="}")braces=Math.max(0,braces-1)
+}
+return line
+}
+
 function Ve(t){
 const o=new Map,u=[],e=[],x=new Map,d=new Map,v=new Map,M=new Set;
 let A="",S="?",k="\u2014",P=0,U=0,C=!1,X=!1;
@@ -37,7 +55,7 @@ return y.length===2&&y[1].length<4&&(y[1]=y[0].slice(0,4-y[1].length)+y[1]),
 
 t.replace(/^\uFEFF/,"").split(/\r?\n/).forEach((n,a)=>{
 const c=a+1;
-let h=n.trim();
+let h=crshCodeLine(n).trim();
 if(!h||h.startsWith("#")||(C=U>0,X=!1,h=h.replace(/<\/?x>/g,R=>(R==="<x>"?(U++,C=!0):U>0?U--:l(c,"balise </x> sans ouverture."),"")).trim(),h.startsWith("~~~")&&(X=!0,h=h.replace(/^(?:~~~\s*)+/,"").trim()),!h))return;
 
 if(new RegExp("^"+B+"$").test(h)){A=h,S="?",k="\u2014",P++,p(h);return}
@@ -56,7 +74,10 @@ if(/^\{[^}]*\}$/.test(h)&&A){p(A).info.push(h.slice(1,-1));return}
 let y=h.match(/^(\d{4}(?:\/\d{1,4})?)[_.](\?|\d{1,2}(?:\/\d{1,2})?)\s*:\s*/),b=y?.[1]||"",T=y?.[2]||"";
 y?h=h.slice(y[0].length):l(c,"date manquante : AAAA_MM, AAAA_?, AAAA/BBBB_MM ou AAAA_MM/NN attendu.");
 const D=h.replace(/\[[^\]]*\]/g,"").trim(),J=f(D);
-let Z=r(D).match(new RegExp("^("+B+")\\s*(<=>|=>|<=|<!>)\\s*("+B+")$")),q="",V="";
+let Z=r(D).match(new RegExp("^("+B+")\\s*(<=>|=>|<=|<!>|<=[^<>\\[\\]{}\\r\\n]+=>)\\s*("+B+")$")),q="",V="";
+const customRelation=!!Z&&Z[2].length>3&&Z[2].startsWith("<=")&&Z[2].endsWith("=>");
+const customLabel=customRelation?Z[2].slice(2,-2).trim():"";
+if(customRelation&&!customLabel)Z=null;
 
 if(Z){
 q=Z[1],V=Z[3],p(q),p(V);
@@ -71,7 +92,7 @@ for(const K of R[1].split(";")){
 const G=K.trim().match(/^(SX|cls|ecl)\s*(!?=)\s*(.*)$/);
 G&&(G[1]==="SX"&&G[2]==="!="?l(c,"SX!= non pris en charge."):m(V,G[1],G[3],G[2]))
 }
-$({date:w(b,T,"",c),from:q,to:V,desc:{"=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
+$({date:w(b,T,"",c),from:q,to:V,relation:true,customRelation,desc:customRelation?customLabel:{"=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
 }else D&&($({date:w(b,T,"",c),from:A||"?",to:"",desc:"Relation non interpr\xE9t\xE9e",notes:J.join(" \xB7 "),raw:D}),l(c,"relation attendue : NOM.N<signe>XXX.X. Les actions vont dans les crochets."));
 
 for(const R of h.matchAll(/\[([^\]]*)\]/g)){
@@ -641,7 +662,7 @@ return{text:x,binary:!1}
 }
 
 function se(t,o=E("source").value){
-let u=o.replace(/^\uFEFF/,"").split(/\r?\n/)[0].trim().replace(/\.(crsh|txt|pdf)$/i,"");
+let u=(o.replace(/^\uFEFF/,"").split(/\r?\n/).map(crshCodeLine).find(line=>line.trim()&&!line.trim().startsWith("#"))||"").trim().replace(/\.(crsh|txt|pdf)$/i,"");
 return u=u.replace(/[<>:"/\\|?*\x00-\x1f]/g,"_").replace(/[. ]+$/,"").slice(0,120),
 u||(u="mon_fichier"),
 /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(u)&&(u="_"+u),
@@ -775,7 +796,7 @@ return M(),Ne(x)
 
 const E=t=>document.getElementById(t),Ie="http://www.w3.org/2000/svg";
 let fe="",ae="",H={people:[],events:[],warnings:[]},j={people:[],events:[]},pe=!1,I=new Map,L={x:0,y:0,w:1100,h:650},Y="",Ke="overview",W=null;
-const Te=["a un crush sur","est aim\xE9(e) par","sentiments r\xE9ciproques","se sont s\xE9par\xE9s"],be=t=>Te.includes(t.desc);
+const Te=["a un crush sur","est aim\xE9(e) par","sentiments r\xE9ciproques","se sont s\xE9par\xE9s"],be=t=>t.relation===true;
 
 function F(t,o,u){
 const e=document.createElement(t);
@@ -825,13 +846,15 @@ E("relationCount").textContent=o.length,
 E("eventCount").textContent=j.events.length-o.length,
 E("welcome").hidden=H.people.length>0||H.events.length>0,
 E("bars").replaceChildren();
-const u=Math.max(1,...Te.map(e=>o.filter(x=>x.desc===e).length));
+const relationGroups=Te.map((label,i)=>({label,count:o.filter(e=>!e.customRelation&&e.desc===label).length,color:["var(--accent)","var(--accent)","var(--green)","var(--pink)"][i]}));
+for(const label of new Set(o.filter(e=>e.customRelation).map(e=>e.desc)))relationGroups.push({label,count:o.filter(e=>e.customRelation&&e.desc===label).length,color:"var(--amber)"});
+const u=Math.max(1,...relationGroups.map(group=>group.count));
 
-for(const[e,x]of Te.entries()){
-const d=o.filter(S=>S.desc===x).length,v=F("div",void 0,"barrow"),M=F("div",void 0,"track"),A=F("div",void 0,"fill");
+for(const group of relationGroups){
+const d=group.count,v=F("div",void 0,"barrow"),M=F("div",void 0,"track"),A=F("div",void 0,"fill");
 A.style.width=100*d/u+"%",
-A.style.background=["var(--accent)","var(--accent)","var(--green)","var(--pink)"][e];
-M.append(A),v.append(F("span",x),M,F("b",String(d))),E("bars").append(v)
+A.style.background=group.color;
+M.append(A),v.append(F("span",group.label),M,F("b",String(d))),E("bars").append(v)
 }
 
 E("quality").textContent=j.events.filter(e=>e.uncertain).length+" lignes incertaines / blagues \xB7 "+j.events.filter(e=>e.struck).length+" lignes barr\xE9es";
@@ -950,7 +973,7 @@ function oe(){
 const t=E("network");
 t.replaceChildren(),t.setAttribute("viewBox",`${L.x} ${L.y} ${L.w} ${L.h}`);
 const o=N("defs");
-for(const[e,x]of Object.entries({crush:"#b29aff",mutual:"#65dcbc",split:"#f092b8",struck:"#9aa7c1"})){
+for(const[e,x]of Object.entries({crush:"#b29aff",mutual:"#65dcbc",custom:"#f4c47c",split:"#f092b8",struck:"#9aa7c1"})){
 const d=N("marker",{id:"arrow-"+e,viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"});
 d.append(N("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:x})),o.append(d)
 }
@@ -972,9 +995,9 @@ for(const e of u.values())
 for(const[x,d]of e.entries()){
 let v=I.get(d.from),M=I.get(d.to);
 if(!v||!M)continue;
-d.desc==="est aim\xE9(e) par"&&([v,M]=[M,v]);
-const A=d.struck?"struck":d.desc==="sentiments r\xE9ciproques"?"mutual":d.desc==="se sont s\xE9par\xE9s"?"split":"crush",
-S={crush:"#b29aff",mutual:"#65dcbc",split:"#f092b8",struck:"#9aa7c1"}[A],
+!d.customRelation&&d.desc==="est aim\xE9(e) par"&&([v,M]=[M,v]);
+const A=d.struck?"struck":d.customRelation?"custom":d.desc==="sentiments r\xE9ciproques"?"mutual":d.desc==="se sont s\xE9par\xE9s"?"split":"crush",
+S={crush:"#b29aff",mutual:"#65dcbc",custom:"#f4c47c",split:"#f092b8",struck:"#9aa7c1"}[A],
 k=M.x-v.x,P=M.y-v.y,U=Math.hypot(k,P);
 let C,X,B,$,p;
 
@@ -998,12 +1021,12 @@ l.style.cursor="pointer";
 l.append(N("title",{},d.date+" : "+d.from+" "+d.desc+" "+d.to));
 l.onclick=()=>ye(d),t.append(l);
 
-for(const r of d.desc==="sentiments r\xE9ciproques"?[$,p]:[$]){
+for(const r of d.customRelation||d.desc==="sentiments r\xE9ciproques"?[$,p]:[$]){
 const w=Math.hypot(r.dx,r.dy)||1,i=r.dx/w,s=r.dy/w;
 t.append(N("polygon",{points:`${r.x},${r.y} ${r.x-i*12-s*5},${r.y-s*12+i*5} ${r.x-i*12+s*5},${r.y-s*12-i*5}`,fill:S}))
 }
 
-const m=d.date+(d.uncertain?" ?":"")+(d.struck?" [barr\xE9]":"");
+const m=d.date+(d.customRelation?" · "+d.desc:"")+(d.uncertain?" ?":"")+(d.struck?" [barr\xE9]":"");
 t.append(N("rect",{x:X-m.length*3.8-5,y:B-20,width:m.length*7.6+10,height:20,rx:5,fill:"#101625"}));
 const f=N("text",{x:X,y:B-6,fill:S,"font-size":12,"font-family":"sans-serif","text-anchor":"middle","text-decoration":d.struck?"line-through":"none"},m);
 f.onclick=()=>ye(d),t.append(f)
@@ -1210,12 +1233,14 @@ catch(o){z(o.message)}
 E("guideText").textContent=`Aucun exemple n’est chargé au démarrage. Tout est traité sur ton appareil, sans serveur et sans envoi de données.
 
 NOTATION
+// au début d’une ligne ou après une notation : commentaire ignoré à la lecture, conservé dans les fichiers enregistrés.
 NOM.N : trois premières lettres du prénom et initiale du nom. NOM.? : nom inconnu.
 SX=M ou SX=F : sexe. cls=… : classe. ecl=… : école (facultative).
 Chaque cls= et ecl= définit le contexte des lignes suivantes. cls!= et ecl!= indiquent une exclusion.
 La personne visée reprend par défaut la classe et l’école du contexte de leur relation. Son sexe est l’inverse du personnage principal si connu. Les informations explicites dans sa fiche ou {SX=…; cls=…; ecl=…} sont prioritaires.
 
 => : aime ; <= : est aimé(e) par ; <=> : sentiments réciproques ; <!> : séparation.
+NOM.N<=ami de classe=>XXX.X : relation personnalisée réciproque. Écris ton propre libellé entre <= et => ; il apparaît dans les tableaux et sur le graphe (en jaune).
 ~~~ avant la date : relation et événements incertains ou blague.
 <x>…</x> : contenu barré mais visible, sur une ou plusieurs lignes.
 
@@ -1241,7 +1266,7 @@ La page Éditer agrandit l’éditeur. Sur le côté le remet près des vues. Pl
 Le graphe montre l’historique des relations filtrées, pas seulement les sentiments actuels. Déplace les personnes, zoome avec la molette et clique pour les fiches. Clique sur un lien pour ses détails.
 La chronologie conserve l’ordre du fichier. Elle affiche les 500 premières lignes filtrées, sans limiter les tableaux ni les exports.
 La recherche, les classes, les écoles et les cases Incertains/Barrés filtrent les vues et le PDF.
-Le nom des téléchargements vient de la première ligne de l’éditeur.
+Le nom des téléchargements vient de la première ligne de notation, en ignorant les commentaires et les lignes vides.
 Le nouveau .crsh JJC1 utilise notre compression maison : prédiction ou références aux répétitions, puis codage arithmétique. Aucun moteur GZIP, LZMA ou Huffman. Le mode automatique garde le plus petit résultat ; Mes blocs 00 / 11 ajoute tes lettres sur 5 bits et notations sur 4 bits (jusqu’à 256 Kio). Seuls JJC1 et les fichiers .txt UTF-8 sont acceptés. Les anciens .crsh sont refusés. Maximum : 10 Mo de texte. Fonctionne hors ligne, sans mot de passe.
 Les PDF sont générés directement, sans impression. Leur texte est une image, donc non sélectionnable.
 Pour utiliser l’application hors ligne, conserve index.html et le dossier static ensemble. Les modifications restent en mémoire jusqu’à leur enregistrement.`;
