@@ -136,3 +136,24 @@ footer {text-align:center;padding:20px;color:#93a7c6}
   .panel {padding:16px}
   #notice {top:105px}
 }
+
+/* Titres d'articles non sélectionnables (protection visuelle, pas anti-copie absolue) */
+.protected-title {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  cursor:default;
+}
+.attachment-area {
+  background:#102744;border:1px dashed #5e8ec0;
+  border-radius:11px;padding:12px;margin:12px 0;
+}
+.attachment-box {
+  margin:12px 0;padding:12px;background:#102744;
+  border:1px solid #45698f;border-radius:10px;
+}
+.attachment-box a {
+  display:block;color:#a6d9ff;font-weight:700;
+  overflow-wrap:anywhere;text-decoration:underline;
+}
+.attachment-box small {display:block;margin-top:5px}
