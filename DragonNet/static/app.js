@@ -9,6 +9,8 @@ const SUPABASE_KEY =
   'sb_publishable_hzBek5ZmTxpaNZcQiDPwgA_i4Lhv3o0';
 
 const BUCKET = 'dragon-photos';
+const ATTACHMENT_BUCKET = 'dragon-attachments';
+const ATTACHMENT_ENDPOINT = SUPABASE_URL + '/functions/v1/dragon-attachment';
 
 const $ = id => document.getElementById(id);
 
@@ -58,6 +60,41 @@ function cleanPaths(data) {
         typeof p === 'string' && PATH_RE.test(p)
       ).slice(0, 3)
     : [];
+}
+
+const ATTACHMENT_PATH_RE =
+  /^files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function articleTitle(value) {
+  const title = node('h3', value || 'Sans titre', 'protected-title');
+  title.addEventListener('copy', event => event.preventDefault());
+  title.addEventListener('cut', event => event.preventDefault());
+  title.addEventListener('dragstart', event => event.preventDefault());
+  return title;
+}
+
+function appendAttachment(parent, article) {
+  const attached = article.data?.attachment;
+  if (!attached || typeof attached.path !== 'string'
+      || !ATTACHMENT_PATH_RE.test(attached.path)
+      || typeof attached.name !== 'string') return;
+
+  const box = node('div', undefined, 'attachment-box');
+  const link = node(
+    'a',
+    '📎 Télécharger : ' + attached.name,
+  );
+  link.href = ATTACHMENT_ENDPOINT + '?article=' + encodeURIComponent(article.id);
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const size = Number(attached.size);
+  const info = node(
+    'small',
+    (Number.isFinite(size) ? (size / 1048576).toFixed(2) + ' Mo · ' : '') +
+    'Fichier non analysé : ouvre-le seulement si tu fais confiance à son auteur.'
+  );
+  box.append(link, info);
+  parent.append(box);
 }
 
 function photoUrl(path) {
@@ -271,6 +308,94 @@ async function loginAdmin() {
   });
 }
 
+// PIECES JOINTES : mode fichier lorsque le titre contient ═
+
+function attachmentMode() {
+  const enabled = $('title').value.includes('═');
+  show('attachmentArea', enabled);
+  $('attachmentSwitchHint').textContent = enabled
+    ? 'Mode fichier actif : 1 fichier quelconque de 5 Mo maximum.'
+    : 'Ajoute le caractère ═ au titre pour pouvoir joindre un fichier.';
+  if (!enabled) {
+    $('attachment').value = '';
+    $('attachmentPreview').textContent = '';
+  }
+}
+
+function validateAttachment(file, title) {
+  if (!file) return;
+  if (!title.includes('═')) {
+    throw Error('Ajoute ═ au titre avant de joindre un fichier.');
+  }
+  if (file.size < 1 || file.size > 5242880) {
+    throw Error('Le fichier doit faire entre 1 octet et 5 Mo.');
+  }
+  if (!file.name || file.name.length > 160) {
+    throw Error('Le nom du fichier doit avoir au maximum 160 caractères.');
+  }
+}
+
+$('title').addEventListener('input', attachmentMode);
+$('attachment').addEventListener('change', () => {
+  const file = $('attachment').files[0];
+  try {
+    validateAttachment(file, $('title').value);
+    $('attachmentPreview').textContent = file
+      ? file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' Mo'
+      : '';
+  } catch (error) {
+    $('attachment').value = '';
+    $('attachmentPreview').textContent = '';
+    notice(error.message);
+  }
+});
+attachmentMode();
+
+async function publishWithAttachment(file, { name, title, content, category, paths }) {
+  const data = new FormData();
+  data.set('file', file);
+  data.set('author', name);
+  data.set('title', title);
+  data.set('content', content);
+  data.set('category', category);
+  data.set('photos', JSON.stringify(paths));
+  const headers = { apikey: SUPABASE_KEY };
+  if (isAdmin()) {
+    if (Date.now() >= adminAuth.expiresAt - 30000) await refreshToken();
+    headers.Authorization = 'Bearer ' + adminAuth.accessToken;
+  }
+  const response = await fetch(ATTACHMENT_ENDPOINT, {
+    method: 'POST',
+    headers,
+    body: data
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.ok) {
+    throw Error(result?.message || 'Échec de la publication avec fichier.');
+  }
+  return result.id;
+}
+
+async function deleteStorageFiles(bucket, paths) {
+  if (!paths.length) return;
+  if (Date.now() >= adminAuth.expiresAt - 30000) await refreshToken();
+  const response = await fetch(
+    SUPABASE_URL + '/storage/v1/object/' + bucket, {
+      method: 'DELETE',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + adminAuth.accessToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prefixes: paths })
+    }
+  );
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw Error(error?.message || 'Suppression du fichier Storage impossible.');
+  }
+}
+
 // PHOTOS
 
 function fileExt(file) {
@@ -453,12 +578,13 @@ function renderArticles() {
     }
 
     card.append(
-      node('h3', d.title || 'Sans titre'),
+      articleTitle(d.title),
       meta,
       node('p', d.content || '')
     );
 
     appendPhotos(card, d);
+    appendAttachment(card, article);
     appendComments(card, article);
 
     $('articleGrid').append(card);
@@ -616,7 +742,7 @@ function renderModeration() {
     const card = node('div', undefined, 'article');
 
     card.append(
-      node('h3', d.title || 'Sans titre'),
+      articleTitle(d.title),
       node('p', d.content || ''),
       node('span', hidden ? 'Masqué' : 'Visible', 'tag')
     );
@@ -661,6 +787,14 @@ function renderModeration() {
       del.disabled = true;
 
       try {
+        const attachmentPath = article.data?.attachment?.path;
+        if (typeof attachmentPath === 'string'
+            && ATTACHMENT_PATH_RE.test(attachmentPath)) {
+          await deleteStorageFiles(ATTACHMENT_BUCKET, [attachmentPath]);
+        }
+        const photoPaths = cleanPaths(article.data);
+        if (photoPaths.length) await deleteStorageFiles(BUCKET, photoPaths);
+
         await adminRpc('dragon_delete_article', {
           p_id: article.id
         });
@@ -853,6 +987,7 @@ $('publishForm').onsubmit = async event => {
   const category = $('category').value.trim();
   const content = $('content').value.trim();
   const files = [...$('photos').files];
+  const attachment = $('attachment').files[0] || null;
 
   if (!title || !category || !content) {
     return notice('Remplis le titre, la catégorie et le contenu');
@@ -860,6 +995,7 @@ $('publishForm').onsubmit = async event => {
 
   try {
     validatePhotos(files);
+    validateAttachment(attachment, title);
   } catch (e) {
     return notice(e.message);
   }
@@ -882,7 +1018,11 @@ $('publishForm').onsubmit = async event => {
       p_photo_paths: paths
     };
 
-    if (isAdmin()) {
+    if (attachment) {
+      await publishWithAttachment(attachment, {
+        name, title, content, category, paths
+      });
+    } else if (isAdmin()) {
       await authorized(
         '/rest/v1/rpc/dragon_publish_with_photos',
         {
@@ -897,6 +1037,8 @@ $('publishForm').onsubmit = async event => {
     $('title').value = '';
     $('content').value = '';
     $('photos').value = '';
+    $('attachment').value = '';
+    attachmentMode();
 
     clearPreview();
 
