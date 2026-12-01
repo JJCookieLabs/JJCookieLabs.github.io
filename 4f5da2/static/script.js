@@ -142,7 +142,13 @@ i.add(n)
 for(const n of x.keys())s(n);
 for(const[n,a]of d)M.has(n+":cls")||(p(n).cls=[...a]);
 for(const[n,a]of v)M.has(n+":ecl")||(p(n).ecl=[...a]);
-return{people:[...o.values()],events:u,warnings:e}
+const seen=new Set();
+const events=u.filter(event=>{
+ const key=JSON.stringify([event.date,event.from,event.to,event.desc,event.raw,event.notes,event.struck,event.uncertain]);
+ if(seen.has(key))return false;
+ seen.add(key);return true;
+});
+return{people:[...o.values()],events,warnings:e}
 }
 
 const we=10*1024*1024;
@@ -1290,6 +1296,51 @@ E("editorFullscreen").textContent=document.fullscreenElement?"Quitter le plein \
 
 O("help",()=>E("guide").showModal());
 O("closeHelp",()=>E("guide").close());
+
+const cardHeader=/^[A-ZÀ-ÖØ-Þ]{3}\.[A-ZÀ-ÖØ-Þ?]$/;
+function cardSections(text){
+ const parts=[{title:"Préambule",header:"",body:""}];
+ for(const line of text.match(/[^\n]*\n|[^\n]+$/g)||[]){
+  const id=crshCodeLine(line).trim();
+  if(cardHeader.test(id))parts.push({title:id,header:line,body:""});
+  else parts[parts.length-1].body+=line;
+ }
+ return parts;
+}
+const source=E("source");
+const toolsBar=document.createElement("div");
+source.before(toolsBar);
+function editorAction(label,action){
+ const button=document.createElement("button");
+ button.textContent=label;
+ button.onclick=action;
+ toolsBar.append(button);
+}
+editorAction("Créer les fiches manquantes",()=>{
+ const existing=new Set(cardSections(source.value).map(part=>part.title));
+ const missing=Ve(source.value).people.filter(person=>!existing.has(person.id));
+ if(!missing.length){z("Toutes les personnes ont une fiche.");return}
+ const cards=missing.map(person=>[person.id,"SX="+person.SX,...["ecl","cls"].flatMap(key=>person[key].map(value=>key+(value.startsWith("≠ ")?"!="+value.slice(2):"="+value)))].join("\n"));
+ source.value+=(source.value.endsWith("\n")?"\n":"\n\n")+cards.join("\n\n");
+ ce();z(missing.length+" fiche(s) créée(s).");
+});
+editorAction("Éditer par fiches",()=>{
+ const dialog=document.createElement("dialog");
+ const parts=cardSections(source.value);
+ for(const part of parts){
+  if(!part.header&&!part.body)continue;
+  const details=document.createElement("details"),title=document.createElement("summary"),body=document.createElement("textarea");
+  title.textContent=part.title;body.value=part.body;body.setAttribute("aria-label",part.title);
+  body.oninput=()=>{part.body=body.value};
+  details.append(title,body);dialog.append(details);
+ }
+ for(const label of ["Appliquer","Annuler"]){
+  const button=document.createElement("button");button.textContent=label;
+  button.onclick=()=>{if(label==="Appliquer"){source.value=parts.map((p,i)=>{const s=p.header+p.body;return s&&i<parts.length-1&&!s.endsWith("\n")?s+"\n":s}).join("");ce()}dialog.close()};
+  dialog.append(button);
+ }
+ document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+});
 
 ce();
 })();
