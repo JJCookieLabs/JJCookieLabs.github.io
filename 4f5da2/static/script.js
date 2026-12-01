@@ -55,6 +55,7 @@ return y.length===2&&y[1].length<4&&(y[1]=y[0].slice(0,4-y[1].length)+y[1]),
 
 t.replace(/^\uFEFF/,"").split(/\r?\n/).forEach((n,a)=>{
 const c=a+1;
+if(n.trimEnd().endsWith(" // ↪ miroir CRSH"))return;
 let h=crshCodeLine(n).trim();
 if(!h||h.startsWith("#")||(C=U>0,X=!1,h=h.replace(/<\/?x>/g,R=>(R==="<x>"?(U++,C=!0):U>0?U--:l(c,"balise </x> sans ouverture."),"")).trim(),h.startsWith("~~~")&&(X=!0,h=h.replace(/^(?:~~~\s*)+/,"").trim()),!h))return;
 
@@ -1322,10 +1323,29 @@ function editorAction(label,action){
 editorAction("Créer les fiches manquantes",()=>{
  const existing=new Set(cardSections(source.value).map(part=>part.title));
  const missing=Ve(source.value).people.filter(person=>!existing.has(person.id));
- if(!missing.length){z("Toutes les personnes ont une fiche.");return}
+ 
  const cards=missing.map(person=>[person.id,"SX="+person.SX,...["ecl","cls"].flatMap(key=>person[key].map(value=>key+(value.startsWith("≠ ")?"!="+value.slice(2):"="+value)))].join("\n"));
- source.value+=(source.value.endsWith("\n")?"\n":"\n\n")+cards.join("\n\n");
- ce();z(missing.length+" fiche(s) créée(s).");
+ if(missing.length)source.value+=(source.value.endsWith("\n")?"\n":"\n\n")+cards.join("\n\n");
+ const marker=" // ↪ miroir CRSH";
+ const parts=cardSections(source.value);
+ const entries=Ve(source.value).events.filter(be);
+ const inverse={"=>":"<=","<=":"=>","!>":"<!","<!":"!>"};
+ for(const part of parts.filter(p=>p.header)){
+  const lines=part.body.split("\n").filter(line=>!line.trimEnd().endsWith(marker));
+  const mirrors=new Set();
+  for(const entry of entries){
+   if(part.title!==entry.to||entry.from===entry.to)continue;
+   const match=entry.raw.match(new RegExp(entry.from.replace(".","\\.").replace("?","\\?")+"\\s*(<=>|<!>|!>|<!|=>|<=|<=[^<>]+=>)\\s*"+entry.to.replace(".","\\.").replace("?","\\?")));
+   if(!match)continue;
+   const core=entry.to+(inverse[match[1]]||match[1])+entry.from;
+   if(lines.some(line=>crshCodeLine(line).includes(core)&&line.includes(entry.raw.split(":")[0]+":")))continue;
+   const row=(entry.uncertain?"~~~":"")+entry.date+": "+core;
+   mirrors.add((entry.struck?"<x>"+row+"</x>":row)+marker);
+  }
+  part.body=lines.join("\n").trimEnd()+(mirrors.size?"\n"+[...mirrors].join("\n"):"");
+ }
+ source.value=parts.map(p=>(p.header+p.body).replace(/\n+$/,"")).filter(Boolean).join("\n\n");
+ ce();z("Fiches et relations miroirs actualisées.");
 });
 editorAction("Éditer par fiches",()=>{
  const dialog=document.createElement("dialog");
