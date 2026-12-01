@@ -87,6 +87,14 @@
 
     <label>Titre</label>
     <input id="title" maxlength="160">
+    <small id="attachmentSwitchHint">Ajoute le caractère ═ au titre pour pouvoir joindre un fichier.</small>
+
+    <div id="attachmentArea" class="attachment-area hidden">
+      <label for="attachment">📎 Fichier joint (toutes extensions)</label>
+      <input id="attachment" type="file">
+      <small>Un fichier maximum, 5 Mo maximum. Les fichiers sont téléchargés, pas ouverts directement. Attention aux fichiers provenant d'inconnus.</small>
+      <p id="attachmentPreview" class="muted"></p>
+    </div>
 
     <label>Contenu</label>
     <textarea id="content" maxlength="30000"></textarea>
@@ -113,6 +121,7 @@
     <div>🐉 DragonNet est un espace de publication libre créé par JJCookieLabs.</div>
     <div>💬 Les visiteurs peuvent publier et commenter sans compte.</div>
     <div>🖼️ Les articles acceptent des photos JPG/JPEG, PNG et GIF.</div>
+    <div>📎 Si le titre contient « ═ », un fichier de n’importe quelle extension (jusqu’à 5 Mo) peut être joint. Les fichiers sont proposés en téléchargement uniquement.</div>
     <div>🛡️ L'administration peut masquer ou supprimer des articles, ainsi que supprimer individuellement des commentaires.</div>
     <div>⚠️ Ne publie pas de données personnelles ou de photos d'autrui sans autorisation.</div>
   </div>
