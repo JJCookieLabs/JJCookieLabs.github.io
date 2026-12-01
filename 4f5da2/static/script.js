@@ -93,7 +93,7 @@ for(const K of R[1].split(";")){
 const G=K.trim().match(/^(SX|cls|ecl)\s*(!?=)\s*(.*)$/);
 G&&(G[1]==="SX"&&G[2]==="!="?l(c,"SX!= non pris en charge."):m(V,G[1],G[3],G[2]))
 }
-$({date:w(b,T,"",c),from:q,to:V,relation:true,customRelation,desc:customRelation?customLabel:{"!>":"n’aime plus","<!":"n’est plus aimé(e) par","=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
+$({date:w(b,T,"",c),from:q,to:V,relation:true,sign:Z[2],customRelation,desc:customRelation?customLabel:{"!>":"n’aime plus","<!":"n’est plus aimé(e) par","=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
 }else D&&($({date:w(b,T,"",c),from:A||"?",to:"",desc:"Relation non interpr\xE9t\xE9e",notes:J.join(" \xB7 "),raw:D}),l(c,"relation attendue : NOM.N<signe>XXX.X. Les actions vont dans les crochets."));
 
 for(const R of h.matchAll(/\[([^\]]*)\]/g)){
@@ -145,7 +145,13 @@ for(const[n,a]of d)M.has(n+":cls")||(p(n).cls=[...a]);
 for(const[n,a]of v)M.has(n+":ecl")||(p(n).ecl=[...a]);
 const seen=new Set();
 const events=u.filter(event=>{
- const key=JSON.stringify([event.date,event.from,event.to,event.desc,event.raw,event.notes,event.struck,event.uncertain]);
+ let from=event.from,to=event.to,sign=event.sign;
+ if(sign==="<="||sign==="<!"){
+  [from,to]=[to,from];sign=sign==="<="?"=>":"!>";
+ }else if((event.customRelation||sign==="<=>"||sign==="<!>")&&from>to){
+  [from,to]=[to,from];
+ }
+ const key=JSON.stringify([event.date,from,to,sign||event.desc,event.relation?"":event.raw,event.notes,event.struck,event.uncertain]);
  if(seen.has(key))return false;
  seen.add(key);return true;
 });
