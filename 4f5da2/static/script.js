@@ -71,10 +71,10 @@ return
 }
 if(/^\{[^}]*\}$/.test(h)&&A){p(A).info.push(h.slice(1,-1));return}
 
-let y=h.match(/^(\d{4}(?:\/\d{1,4})?)[_.](\?|\d{1,2}(?:\/\d{1,2})?)\s*:\s*/),b=y?.[1]||"",T=y?.[2]||"";
+let y=h.match(/^([0-9?]{4}(?:\/[0-9?]{1,4})?)[_.](\?|\d{1,2}(?:\/\d{1,2})?)\s*:\s*/),b=y?.[1]||"",T=y?.[2]||"";
 y?h=h.slice(y[0].length):l(c,"date manquante : AAAA_MM, AAAA_?, AAAA/BBBB_MM ou AAAA_MM/NN attendu.");
 const D=h.replace(/\[[^\]]*\]/g,"").trim(),J=f(D);
-let Z=r(D).match(new RegExp("^("+B+")\\s*(<=>|=>|<=|<!>|<=[^<>\\[\\]{}\\r\\n]+=>)\\s*("+B+")$")),q="",V="";
+let Z=r(D).match(new RegExp("^("+B+")\\s*(<=>|=>|<=|<!>|!>|<!|<=[^<>\\[\\]{}\\r\\n]+=>)\\s*("+B+")$")),q="",V="";
 const customRelation=!!Z&&Z[2].length>3&&Z[2].startsWith("<=")&&Z[2].endsWith("=>");
 const customLabel=customRelation?Z[2].slice(2,-2).trim():"";
 if(customRelation&&!customLabel)Z=null;
@@ -92,7 +92,7 @@ for(const K of R[1].split(";")){
 const G=K.trim().match(/^(SX|cls|ecl)\s*(!?=)\s*(.*)$/);
 G&&(G[1]==="SX"&&G[2]==="!="?l(c,"SX!= non pris en charge."):m(V,G[1],G[3],G[2]))
 }
-$({date:w(b,T,"",c),from:q,to:V,relation:true,customRelation,desc:customRelation?customLabel:{"=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
+$({date:w(b,T,"",c),from:q,to:V,relation:true,customRelation,desc:customRelation?customLabel:{"!>":"n’aime plus","<!":"n’est plus aimé(e) par","=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
 }else D&&($({date:w(b,T,"",c),from:A||"?",to:"",desc:"Relation non interpr\xE9t\xE9e",notes:J.join(" \xB7 "),raw:D}),l(c,"relation attendue : NOM.N<signe>XXX.X. Les actions vont dans les crochets."));
 
 for(const R of h.matchAll(/\[([^\]]*)\]/g)){
@@ -802,7 +802,7 @@ return M(),Ne(x)
 
 const E=t=>document.getElementById(t),Ie="http://www.w3.org/2000/svg";
 let fe="",ae="",H={people:[],events:[],warnings:[]},j={people:[],events:[]},pe=!1,I=new Map,L={x:0,y:0,w:1100,h:650},Y="",Ke="overview",W=null;
-const Te=["a un crush sur","est aim\xE9(e) par","sentiments r\xE9ciproques","se sont s\xE9par\xE9s"],be=t=>t.relation===true;
+const Te=["a un crush sur","est aim\xE9(e) par","sentiments r\xE9ciproques","se sont s\xE9par\xE9s","n’aime plus","n’est plus aimé(e) par"],be=t=>t.relation===true;
 
 function F(t,o,u){
 const e=document.createElement(t);
@@ -852,7 +852,7 @@ E("relationCount").textContent=o.length,
 E("eventCount").textContent=j.events.length-o.length,
 E("welcome").hidden=H.people.length>0||H.events.length>0,
 E("bars").replaceChildren();
-const relationGroups=Te.map((label,i)=>({label,count:o.filter(e=>!e.customRelation&&e.desc===label).length,color:["var(--accent)","var(--accent)","var(--green)","var(--pink)"][i]}));
+const relationGroups=Te.map((label,i)=>({label,count:o.filter(e=>!e.customRelation&&e.desc===label).length,color:["var(--accent)","var(--accent)","var(--green)","var(--pink)","var(--pink)","var(--pink)"][i]}));
 for(const label of new Set(o.filter(e=>e.customRelation).map(e=>e.desc)))relationGroups.push({label,count:o.filter(e=>e.customRelation&&e.desc===label).length,color:"var(--amber)"});
 const u=Math.max(1,...relationGroups.map(group=>group.count));
 
@@ -1001,8 +1001,8 @@ for(const e of u.values())
 for(const[x,d]of e.entries()){
 let v=I.get(d.from),M=I.get(d.to);
 if(!v||!M)continue;
-!d.customRelation&&d.desc==="est aim\xE9(e) par"&&([v,M]=[M,v]);
-const A=d.struck?"struck":d.customRelation?"custom":d.desc==="sentiments r\xE9ciproques"?"mutual":d.desc==="se sont s\xE9par\xE9s"?"split":"crush",
+!d.customRelation&&(d.desc==="n’est plus aimé(e) par"||d.desc==="est aim\xE9(e) par")&&([v,M]=[M,v]);
+const A=d.struck?"struck":d.customRelation?"custom":d.desc==="sentiments r\xE9ciproques"?"mutual":d.desc==="se sont s\xE9par\xE9s"||d.desc==="n’aime plus"||d.desc==="n’est plus aimé(e) par"?"split":"crush",
 S={crush:"#b29aff",mutual:"#65dcbc",custom:"#f4c47c",split:"#f092b8",struck:"#9aa7c1"}[A],
 k=M.x-v.x,P=M.y-v.y,U=Math.hypot(k,P);
 let C,X,B,$,p;
@@ -1250,7 +1250,10 @@ NOM.N<=ami de classe=>XXX.X : relation personnalisée réciproque. Écris ton pr
 ~~~ avant la date : relation et événements incertains ou blague.
 <x>…</x> : contenu barré mais visible, sur une ou plusieurs lignes.
 
+X!>Y : X n’aime plus Y. X<!Y : Y n’aime plus X.
+
 DATES
+Chaque chiffre inconnu de l’année peut être remplacé par ? (202?, 20?6, ????).
 2025_? ou 2025.? : mois inconnu.
 2025/2026_05 ou 2025/6_05 : année incertaine.
 2025_05/06 : mois incertain. Les deux incertitudes peuvent se combiner.
