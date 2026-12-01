@@ -55,7 +55,7 @@ return y.length===2&&y[1].length<4&&(y[1]=y[0].slice(0,4-y[1].length)+y[1]),
 
 t.replace(/^\uFEFF/,"").split(/\r?\n/).forEach((n,a)=>{
 const c=a+1;
-if(n.trimEnd().endsWith(" // ↪ miroir CRSH"))return;
+
 let h=crshCodeLine(n).trim();
 if(!h||h.startsWith("#")||(C=U>0,X=!1,h=h.replace(/<\/?x>/g,R=>(R==="<x>"?(U++,C=!0):U>0?U--:l(c,"balise </x> sans ouverture."),"")).trim(),h.startsWith("~~~")&&(X=!0,h=h.replace(/^(?:~~~\s*)+/,"").trim()),!h))return;
 
@@ -151,7 +151,7 @@ const events=u.filter(event=>{
  }else if((event.customRelation||sign==="<=>"||sign==="<!>")&&from>to){
   [from,to]=[to,from];
  }
- const key=JSON.stringify([event.date,from,to,sign||event.desc,event.relation?"":event.raw,event.notes,event.struck,event.uncertain]);
+ const key=JSON.stringify([event.date,from,to,sign||event.desc,event.relation?"":event.raw,event.relation?"":event.notes,event.struck,event.uncertain]);
  if(seen.has(key))return false;
  seen.add(key);return true;
 });
@@ -1337,7 +1337,7 @@ editorAction("Créer les fiches manquantes",()=>{
  const entries=Ve(source.value).events.filter(be);
  const inverse={"=>":"<=","<=":"=>","!>":"<!","<!":"!>"};
  for(const part of parts.filter(p=>p.header)){
-  const lines=part.body.split("\n").filter(line=>!line.trimEnd().endsWith(marker));
+  const lines=part.body.split("\n").map(line=>line.trimEnd().endsWith(marker)?line.trimEnd().slice(0,-marker.length):line);
   const mirrors=new Set();
   for(const entry of entries){
    if(part.title!==entry.to||entry.from===entry.to)continue;
@@ -1346,7 +1346,7 @@ editorAction("Créer les fiches manquantes",()=>{
    const core=entry.to+(inverse[match[1]]||match[1])+entry.from;
    if(lines.some(line=>crshCodeLine(line).includes(core)&&line.includes(entry.raw.split(":")[0]+":")))continue;
    const row=(entry.uncertain?"~~~":"")+entry.date+": "+core;
-   mirrors.add((entry.struck?"<x>"+row+"</x>":row)+marker);
+   mirrors.add((entry.struck?"<x>"+row+"</x>":row));
   }
   part.body=lines.join("\n").trimEnd()+(mirrors.size?"\n"+[...mirrors].join("\n"):"");
  }
