@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const code=$("code"), highlight=$("highlight"), numbers=$("numbers"), output=$("output"), stdin=$("stdin");
-const examples={
+const legacyExamples={
  hello:'addm //lumlan//\nlumlan.init()\n\nlumlan.cprint("Hello World!\\n")\n',
  loop:'addm //lumlan//\nlumlan.init()\n\nfor (i:(int)=1,i<=10,i++):{\n    lumlan.cprint("Number: \\f{i}\\n")\n}\n',
  function:'addm //lumlan//\nlumlan.init()\n\nlumlan.defin(name:(string)="square",[x:(int)],return:(int)):{\n    return x*x\n}\nvar result:(int)=function("square",[12])\nlumlan.cprint("Result: \\f{result}\\n")\n',
@@ -10,7 +10,17 @@ const examples={
  files:'addm //lumlan//\naddm //filemgr//\nlumlan.init()\nfilemgr.init()\n\nfilemgr.write("hello.txt","Hello from a virtual file!\\n")\nvar text:(string)=filemgr.read("hello.txt")\nlumlan.cprint(text)\n',
  class:'addm //lumlan//\nlumlan.init()\n\nlumlan.class(name:(string)="Counter"):{\n    var value:(int)=0\n    lumlan.defin("increment",[],VOID):{\n        self.value++\n    }\n}\nvar c:(Counter)=Counter()\nc.increment()\nc.increment()\nlumlan.cprint("Count: \\f{c.value}\\n")\n'
 };
-const DRAFT="jjc_lumino_draft_v1",THEME="jjc_lumino_theme_v1",MAX=100000;
+const nativeExamples={
+ ...legacyExamples,
+ function:legacyExamples.function.replace('[x:(int)]','(x:(int))').replace('[12]','(12,)'),
+ math:legacyExamples.math.replace('[144]','(144,)'),
+ class:legacyExamples.class.replace('[],VOID','(),VOID'),
+ bigint:'addm //lumlan//\nlumlan.init()\n\nvar large:(int)=2**256\nlumlan.cprint("\\f{large}\\n")\n',
+ os:'addm //OS//\naddm //lumlan//\nlumlan.init()\n\nlumlan.cprint("Platform: \\f{OS.platform()}\\n")\nlumlan.cprint("Workspace: \\f{OS.getcwd()}\\n")\n',
+ website:'addm //lumWebsite// as //lw//\nlw.init()\n\nlw.title("My Lumino website")\nlw.navbar():{\n    lw.text("Lumino",24)\n}\nlw.text("Hello World!",32,style:(dct)={"color":"#2563eb","bold":TRUE})\nlw.markdown("## Powered by Lumino\\n- Static HTML\\n- No JavaScript required")\nlw.export("index.html")\n'
+};
+let examples=legacyExamples;
+const DRAFT="jjc_lumino_draft_v1",THEME="jjc_lumino_theme_v1",ENGINE="jjc_lumino_engine_v2",MAX=100000;
 function get(key){try{return localStorage.getItem(key);}catch{return null;}}
 function set(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
 function status(text,kind=""){$("status").textContent=text;$("status").className=kind;}
@@ -51,7 +61,7 @@ code.addEventListener("keydown",e=>{
 });
 $("examples").onchange=()=>{
  const key=$("examples").value;
- if(examples[key]&&(!code.value.trim()||Object.values(examples).includes(code.value)||confirm("Replace the current draft with this example?"))) {
+ if(examples[key]&&(!code.value.trim()||[...Object.values(legacyExamples),...Object.values(nativeExamples)].includes(code.value)||confirm("Replace the current draft with this example?"))) {
    replaceSource(examples[key]);if(key==="input")stdin.value="Lumino";
  }
  $("examples").value="";
@@ -71,21 +81,68 @@ $("download").onclick=()=>{
 if(get(THEME)==="light")document.documentElement.dataset.theme="light";
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=t;set(THEME,t);};
 $("clear").onclick=()=>{output.textContent="";};
-let worker=null,timer=null,runId=0;
+let worker=null,timer=null,runId=0,browserBuild=null,currentEngine="legacy",generatedHTML="";
+const engine=$("engine"),rawRoot="https://raw.githubusercontent.com/JJCookieLabs/JJCookieLabs.github.io/main/Lumino/wasm/";
+function selectEngine(value,remember=false){
+ if(value==="native"&&!browserBuild)value="legacy";
+ currentEngine=value;engine.value=value;
+ examples=value==="native"?nativeExamples:legacyExamples;
+ for(const option of $("examples").querySelectorAll("[data-native]")){option.hidden=value!=="native";option.disabled=value!=="native";}
+ $("engine-title").textContent=value==="native"?"LUMINO 2.3-dev3 · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
+ $("engine-note").textContent=value==="native"?"Browser build: tuples, arbitrary-size integers, virtual OS/files and static lumWebsite. No desktop DLLs or network server.":"Legacy Python engine. "+(browserBuild?"Choose 2.3 for the C++ browser build.":"The 2.3 browser build is not yet available.");
+ if(remember)set(ENGINE,value);
+}
+engine.onchange=()=>{if(!worker){selectEngine(engine.value,true);clearPreview();}};
+async function readManifest(url,raw){
+ const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6000);
+ try{
+   const r=await fetch(url,{cache:"no-cache",signal:controller.signal});
+   if(!r.ok)return null;
+   const m=await r.json();
+   if(m.engine!=="2.3-dev3"||!/^build-\d+$/.test(m.build)||!/^[a-f0-9]{40}$/.test(m.source)||![m.jsSha256,m.wasmSha256].every(x=>/^[a-f0-9]{64}$/.test(x||"")))return null;
+   return {...m,raw};
+ }catch{return null;}finally{clearTimeout(timeout);}
+}
+async function discoverBuild(){
+ // A bot commit may precede a GitHub Pages deployment; the trusted repo is the fallback.
+ browserBuild=await readManifest("Lumino/wasm/manifest.json",false)||await readManifest(rawRoot+"manifest.json",true);
+ engine.querySelector('[value="native"]').disabled=!browserBuild;
+ if(!worker)selectEngine(browserBuild&&get(ENGINE)!=="legacy"?"native":"legacy");
+}
+function clearPreview(){
+ generatedHTML="";$("preview-panel").hidden=true;$("preview-frame").removeAttribute("srcdoc");
+}
+function showPreview(html){
+ if(typeof html!=="string"||html.length>1024*1024)return;
+ generatedHTML=html;
+ // The frame has an opaque origin, no scripts/forms and no interaction; CSP blocks external resources.
+ const csp='default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; media-src data:; font-src data:; base-uri \'none\'; form-action \'none\'';
+ $("preview-frame").srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+html;
+ $("preview-panel").hidden=false;
+}
+$("save-html").onclick=()=>{
+ if(!generatedHTML)return;
+ const url=URL.createObjectURL(new Blob([generatedHTML],{type:"text/html;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+discoverBuild();
 function append(s){output.append(document.createTextNode(s));output.scrollTop=output.scrollHeight;}
 function finish(text,kind=""){
  clearTimeout(timer);timer=null;if(worker)worker.terminate();worker=null;runId++;
- $("run").disabled=false;$("check").disabled=false;$("stop").disabled=true;
+ $("run").disabled=false;$("check").disabled=false;$("stop").disabled=true;engine.disabled=false;
  status(text,kind);
 }
 function start(check=false){
  if(worker)return;
  if(code.value.length>MAX||stdin.value.length>MAX){status("Program or input too large","bad");return;}
  const source=code.value,input=stdin.value;
- output.textContent="";status("Loading Python 3.13 engine…");append("[Loading Lumino 2.1…]\n");
- $("run").disabled=true;$("check").disabled=true;$("stop").disabled=false;
+ output.textContent="";clearPreview();const isNative=currentEngine==="native";status(isNative?"Loading C++ WebAssembly engine…":"Loading Python 3.13 engine…");append(isNative?"[Loading Lumino 2.3-dev3…]\n":"[Loading Lumino 2.1…]\n");
+ $("run").disabled=true;$("check").disabled=true;$("stop").disabled=false;engine.disabled=true;
  const id=++runId;
- try{worker=new Worker("Lumino/static/worker.js");}catch(e){append(String(e));finish("Worker unavailable","bad");return;}
+ try{
+   const params=isNative?new URLSearchParams({build:browserBuild.build,js:browserBuild.jsSha256,wasm:browserBuild.wasmSha256,raw:browserBuild.raw?"1":"0"}):null;
+   worker=new Worker(isNative?"Lumino/static/wasm-worker.js?"+params.toString():"Lumino/static/worker.js");
+ }catch(e){append(String(e));finish("Worker unavailable","bad");return;}
  timer=setTimeout(()=>{if(id===runId){append("\n[Engine download timed out. Try again.]\n");finish("Load timed out","bad");}},90000);
  worker.onerror=e=>{if(id===runId){append("\n"+(e.message||"Worker failed")+"\n");finish("Worker error","bad");}};
  worker.onmessage=({data})=>{
@@ -95,6 +152,7 @@ function start(check=false){
      timer=setTimeout(()=>{if(id===runId){append("\n[Stopped: 10 second execution limit]\n");finish("Time limit reached","bad");}},10000);
      worker.postMessage({kind:"run",source,stdin:input,check});
    }else if(data.kind==="output"){append(data.text);}
+   else if(data.kind==="preview"){showPreview(data.html);}
    else if(data.kind==="done"){append("\n[Exit code "+data.code+"]\n");finish(data.code===0?(check?"Syntax OK":"Finished"):"Execution error",data.code===0?"good":"bad");}
    else if(data.kind==="error"){append("\n"+data.message+"\n");finish("Engine error","bad");}
  };
