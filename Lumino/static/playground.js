@@ -12,6 +12,7 @@ const legacyExamples={
 };
 const nativeExamples={
  ...legacyExamples,
+ conversions:"addm //lumlan//\nlumlan.init()\n\nvar raw:(string)='{\"name\":\"Lumino\",\"active\":true,\"numbers\":[10,20,30]}'\nvar data:(dct)=raw.dict()\nvar values:(lst)=\"[1,2,3]\".list()\n\nlumlan.cprint(data[\"name\"],\"\\n\")\nlumlan.cprint(data[\"active\"],\"\\n\")\nlumlan.cprint(values[1],\"\\n\")\nlumlan.cprint(\"42\".int()+8)\n",
  function:legacyExamples.function.replace('[x:(int)]','(x:(int))').replace('[12]','(12,)'),
  math:legacyExamples.math.replace('[144]','(144,)'),
  class:legacyExamples.class.replace('[],VOID','(),VOID'),
@@ -87,9 +88,13 @@ function selectEngine(value,remember=false){
  if(value==="native"&&!browserBuild)value="legacy";
  currentEngine=value;engine.value=value;
  examples=value==="native"?nativeExamples:legacyExamples;
- for(const option of $("examples").querySelectorAll("[data-native]")){option.hidden=value!=="native";option.disabled=value!=="native";}
+ const conversions=Array.isArray(browserBuild?.features)&&browserBuild.features.includes("string-conversions");
+ for(const option of $("examples").querySelectorAll("[data-native]")){
+   option.hidden=value!=="native"||(option.hasAttribute("data-conversions")&&!conversions);
+   option.disabled=option.hidden;
+ }
  $("engine-title").textContent=value==="native"?"LUMINO 2.3-dev3 · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
- $("engine-note").textContent=value==="native"?"Browser build: tuples, arbitrary-size integers, virtual OS/files and static lumWebsite. No desktop DLLs or network server.":"Legacy Python engine. "+(browserBuild?"Choose 2.3 for the C++ browser build.":"The 2.3 browser build is not yet available.");
+ $("engine-note").textContent=value==="native"?"Browser build: tuples, arbitrary-size integers, virtual OS/files and static lumWebsite. "+(conversions?"String conversions available. ":"")+"No desktop DLLs or network server.":"Legacy Python engine. "+(browserBuild?"Choose 2.3 for the C++ browser build.":"The 2.3 browser build is not yet available.");
  if(remember)set(ENGINE,value);
 }
 engine.onchange=()=>{if(!worker){selectEngine(engine.value,true);clearPreview();}};
@@ -104,8 +109,9 @@ async function readManifest(url,raw){
  }catch{return null;}finally{clearTimeout(timeout);}
 }
 async function discoverBuild(){
- // A bot commit may precede a GitHub Pages deployment; the trusted repo is the fallback.
- browserBuild=await readManifest("Lumino/wasm/manifest.json",false)||await readManifest(rawRoot+"manifest.json",true);
+ // Pages can lag behind a bot commit. Compare both manifests rather than always selecting the older deployed build.
+ const [pages,raw]=await Promise.all([readManifest("Lumino/wasm/manifest.json",false),readManifest(rawRoot+"manifest.json",true)]);
+ browserBuild=pages&&raw?(BigInt(raw.build.slice(6))>BigInt(pages.build.slice(6))?raw:pages):(pages||raw);
  engine.querySelector('[value="native"]').disabled=!browserBuild;
  if(!worker)selectEngine(browserBuild&&get(ENGINE)!=="legacy"?"native":"legacy");
 }
