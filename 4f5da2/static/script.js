@@ -22,6 +22,7 @@ return line
 }
 
 function Ve(t){
+const relationLines=[];
 const o=new Map,u=[],e=[],x=new Map,d=new Map,v=new Map,M=new Set;
 let A="",S="?",k="\u2014",P=0,U=0,C=!1,X=!1;
 const B="[A-Z\xC0-\xD6\xD8-\xDE]{3}\\.[A-Z\xC0-\xD6\xD8-\xDE?]",
@@ -93,18 +94,12 @@ for(const K of R[1].split(";")){
 const G=K.trim().match(/^(SX|cls|ecl)\s*(!?=)\s*(.*)$/);
 G&&(G[1]==="SX"&&G[2]==="!="?l(c,"SX!= non pris en charge."):m(V,G[1],G[3],G[2]))
 }
-$({date:w(b,T,"",c),from:q,to:V,relation:true,sign:Z[2],customRelation,desc:customRelation?customLabel:{"!>":"n’aime plus","<!":"n’est plus aimé(e) par","=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D})
+$({date:w(b,T,"",c),from:q,to:V,relation:true,sign:Z[2],customRelation,desc:customRelation?customLabel:{"!>":"n’aime plus","<!":"n’est plus aimé(e) par","=>":"a un crush sur","<=":"est aim\xE9(e) par","<=>":"sentiments r\xE9ciproques","<!>":"se sont s\xE9par\xE9s"}[Z[2]],notes:J.join(" \xB7 "),raw:(y?y[0]:"")+D});
+if(y)relationLines.push({...u[u.length-1],line:a,owner:A,writtenDate:y[0].split(":")[0].trim()});
 }else D&&($({date:w(b,T,"",c),from:A||"?",to:"",desc:"Relation non interpr\xE9t\xE9e",notes:J.join(" \xB7 "),raw:D}),l(c,"relation attendue : NOM.N<signe>XXX.X. Les actions vont dans les crochets."));
 
 for(const R of h.matchAll(/\[([^\]]*)\]/g)){
-const K=[];
-let G=0,xe=0;
-for(let Q=0;Q<R[1].length;Q++){
-let _=R[1][Q];
-_==="{"&&xe++,_==="}"&&(xe=Math.max(0,xe-1)),_===";"&&xe===0&&(K.push(R[1].slice(G,Q)),G=Q+1)
-}
-K.push(R[1].slice(G));
-for(const Q of K){
+for(const Q of CrshCardSync.splitEvents(R[1])){
 if(!Q.trim())continue;
 let _=Q.trim(),ge=_.match(/^M(\?|\d{1,2})(?:\s*:\s*|\s+(?=J\d))/),De=ge?ge[1]:T;
 ge&&(_=_.slice(ge[0].length));
@@ -118,7 +113,7 @@ if(le?(Ee=le[1],re=le[2],ue=le[3].trim(),p(Ee)):/^wht[XV]?$/.test(te)&&q&&(Ee=q,
 let he="",ne=ue,ke=ue.match(new RegExp("("+B+")$"));
 ke&&(he=ke[1],ne=ue.slice(0,-ke[0].length).trim(),p(he));
 let de=He[re]||"Verbe : "+re;
-re==="wht"&&(de="d\xE9clare ses sentiments",ne==="X"?(de+=" \u2014 refus\xE9",ne=""):ne==="V"&&(de+=" \u2014 accept\xE9",ne=""),he||(he=V)),ne&&(de+=" \u2014 "+ne),
+re==="wht"&&(de="d\xE9clare ses sentiments",ne==="X"?(de+=" \u2014 refus\xE9",ne=""):ne==="V"&&(de+=" \u2014 accept\xE9",ne=""),he||(he=Ee===V?q:V)),ne&&(de+=" \u2014 "+ne),
 $({date:w(b,De,me?.[1]||"",c),from:Ee,desc:de,to:he||"\u2014",notes:Me.join(" \xB7 "),raw:"["+Q.trim()+"]"})
 }else $({date:w(b,De,me?.[1]||"",c),from:"?",desc:"\xC9v\xE9nement non interpr\xE9t\xE9",to:"",notes:Me.join(" \xB7 "),raw:"["+Q.trim()+"]"}),l(c,"\xE9v\xE9nement attendu : [Mx: NOM.Nverbe\u2026].")
 }
@@ -151,11 +146,12 @@ const events=u.filter(event=>{
  }else if((event.customRelation||sign==="<=>"||sign==="<!>")&&from>to){
   [from,to]=[to,from];
  }
- const key=JSON.stringify([event.date,from,to,sign||event.desc,event.relation?"":event.raw,event.relation?"":event.notes,event.struck,event.uncertain]);
+ const raw=event.relation||event.desc.startsWith("déclare ses sentiments")?"":event.raw;
+ const key=JSON.stringify([event.date,from,to,sign||event.desc,raw,event.relation?"":event.notes,event.struck,event.uncertain]);
  if(seen.has(key))return false;
  seen.add(key);return true;
 });
-return{people:[...o.values()],events,warnings:e}
+return{people:[...o.values()],events,warnings:e,relationLines}
 }
 
 const we=10*1024*1024;
@@ -825,6 +821,46 @@ return u!==void 0&&(e.textContent=u),e
 function z(t){E("status").textContent=t}
 function Ge(){return j}
 
+const relationMenu=E("relationFilter"), allRelations=E("allRelationTypes");
+let selectedTypes=null, graphEdges=[], graphIds=null;
+function graphType(event){
+ if(event.customRelation)return "<="+event.desc+"=>";
+ return {"=>":"Crush","<=":"Crush","<=>":"Crush réciproque","!>":"N’aime plus","<!":"N’aime plus","<!>":"Séparation"}[event.sign];
+}
+function refreshGraphChoices(){
+ const types=[...new Set(H.events.filter(be).map(graphType))].sort((a,b)=>a.localeCompare(b,"fr"));
+ const list=E("relationTypes");list.replaceChildren();
+ for(const type of types){
+  const label=F("label"),box=F("input");box.type="checkbox";box.value=type;
+  box.checked=selectedTypes===null||selectedTypes.has(type);
+  label.append(box,document.createTextNode(type));list.append(label);
+ }
+ allRelations.disabled=!types.length;
+ updateGraphSelection();
+}
+function updateGraphSelection(){
+ const boxes=E("relationTypes").querySelectorAll("input");
+ const checked=[...boxes].filter(box=>box.checked).length;
+ allRelations.checked=checked===boxes.length;
+ allRelations.indeterminate=checked>0&&checked<boxes.length;
+ relationMenu.querySelector("summary").textContent=allRelations.checked?"Relations":"Relations ("+checked+"/"+boxes.length+")";
+}
+function refreshGraphEdges(){
+ graphEdges=j.events.filter(event=>be(event)&&(selectedTypes===null||selectedTypes.has(graphType(event))));
+ graphIds=selectedTypes===null?null:new Set(graphEdges.flatMap(event=>[event.from,event.to]));
+}
+relationMenu.addEventListener("change",event=>{
+ const boxes=[...E("relationTypes").querySelectorAll("input")];
+ if(event.target===allRelations)for(const box of boxes)box.checked=allRelations.checked;
+ const checked=boxes.filter(box=>box.checked);
+ selectedTypes=checked.length===boxes.length?null:new Set(checked.map(box=>box.value));
+ updateGraphSelection();refreshGraphEdges();Je();
+});
+document.addEventListener("pointerdown",event=>{if(!relationMenu.contains(event.target))relationMenu.open=false});
+relationMenu.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){relationMenu.open=false;relationMenu.querySelector("summary").focus()}
+});
+
 function Re(t){
 return t.flat().join(" ").toLocaleLowerCase().includes(E("filter").value.toLocaleLowerCase())
 }
@@ -853,6 +889,8 @@ return{people:H.people.filter(e=>(Re([e.id,e.SX,e.cls,e.ecl,e.info])||o.has(e.id
 function ce(t=!0){
 t&&(H=Ve(E("source").value),Xe("classFilter",H.events.map(e=>e.context.cls),"Toutes les classes"),Xe("schoolFilter",H.events.map(e=>e.context.ecl),"Toutes les \xE9coles"));
 j=Qe(),Fe();
+if(t)refreshGraphChoices();
+refreshGraphEdges();
 const o=j.events.filter(be);
 E("personCount").textContent=j.people.length,
 E("relationCount").textContent=o.length,
@@ -993,13 +1031,13 @@ d.append(N("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:x})),o.append(d)
 
 t.append(o,N("rect",{x:L.x,y:L.y,width:L.w,height:L.h,fill:"#101625"}));
 t.append(N("text",{x:L.x+L.w*.02,y:L.y+L.h*.045,fill:"#9aa7c1","font-size":L.w*.013,"font-family":"sans-serif"},"CRSH STUDIO \xB7 Historique des relations"));
-if(!I.size){
-t.append(N("text",{x:550,y:300,fill:"#9aa7c1","font-size":20,"text-anchor":"middle","font-family":"sans-serif"},"Ouvre un fichier pour afficher le graphe."));
+if(!I.size||graphIds?.size===0){
+t.append(N("text",{x:L.x+L.w/2,y:L.y+L.h/2,fill:"#9aa7c1","font-size":L.w*.018,"text-anchor":"middle","font-family":"sans-serif"},H.people.length?"Aucune relation pour ces filtres.":"Ouvre un fichier pour afficher le graphe."));
 return
 }
 
 const u=new Map;
-for(const e of j.events.filter(be)){
+for(const e of graphEdges){
 const x=[e.from,e.to].sort().join("|");
 u.has(x)||u.set(x,[]),u.get(x).push(e)
 }
@@ -1046,6 +1084,7 @@ f.onclick=()=>ye(d),t.append(f)
 }
 
 for(const[e,x]of I){
+if(graphIds&&!graphIds.has(e))continue;
 const d=N("g",{class:"node",transform:`translate(${x.x},${x.y})`,tabindex:0,role:"button","aria-label":"Fiche de "+e,"data-id":e});
 d.append(N("circle",{r:49,fill:"#171f33",stroke:e===Y?"#b29aff":"#35425f","stroke-width":e===Y?4:2}));
 d.append(N("text",{y:-2,"text-anchor":"middle",fill:"#edf0f9","font-size":15,"font-weight":600,"font-family":"sans-serif"},e));
@@ -1056,8 +1095,9 @@ t.append(d)
 }
 
 function Je(){
-if(!I.size){L={x:0,y:0,w:1100,h:650},oe();return}
-const t=[...I.values()],
+const t=[...I].filter(([id])=>!graphIds||graphIds.has(id)).map(([,point])=>point);
+if(!t.length){L={x:0,y:0,w:1100,h:650},oe();return}
+const
 o=Math.min(...t.map(M=>M.x))-110,
 u=Math.max(...t.map(M=>M.x))+110,
 e=Math.min(...t.map(M=>M.y))-130,
@@ -1135,7 +1175,7 @@ async function Oe(t){
 if(!ze())return;
 if(t.size>we*4+65536)throw Error("Fichier trop volumineux.");
 const o=await _e(await t.arrayBuffer(),/\.crsh$/i.test(t.name));
-E("source").value=o.text,fe=o.text,ae=t.name,I.clear(),ce(),Je();
+resetDocumentView();E("source").value=o.text,fe=o.text,ae=t.name;synchronizeEditor();ce();Je();
 z("Ouvert : "+t.name+(o.binary?" \xB7 binaire d\xE9compress\xE9":" \xB7 texte UTF-8"))
 }
 
@@ -1155,10 +1195,11 @@ for(const t of document.querySelectorAll("[data-tab]"))
 t.onclick=()=>ve(t.dataset.tab);
 
 O("new",()=>{
-ze()&&(E("source").value="",fe="",ae="",I.clear(),Y="",E("details").textContent="Nouveau document.",ce(),z("Nouveau document vide."))
+ze()&&(resetDocumentView(),E("source").value="",fe="",ae="",E("details").textContent="Nouveau document.",ce(),z("Nouveau document vide."))
 });
 
 O("save",async()=>{
+synchronizeEditor();
 const t=E("source").value;
 z("Compression maison en cours\u2026");
 const o=await qe(t);
@@ -1169,6 +1210,7 @@ z("T\xE9l\xE9chargement : "+ae+" \xB7 "+o.length+" octets binaires pour "+new Te
 });
 
 O("textsave",()=>{
+synchronizeEditor();
 ie(new Blob([E("source").value],{type:"text/plain;charset=utf-8"}),se("txt"));
 fe=E("source").value,Fe(),z("Texte brut t\xE9l\xE9charg\xE9.")
 });
@@ -1196,6 +1238,7 @@ O("zoomOut",()=>Be(1.25));
 O("theme",()=>E("source").ownerDocument.body.classList.toggle("light"));
 
 O("resetFilters",()=>{
+selectedTypes=null;refreshGraphChoices();
 E("filter").value="",E("classFilter").value="",E("schoolFilter").value="",
 E("uncertain").checked=!0,E("struck").checked=!0,ce(!1)
 });
@@ -1258,6 +1301,10 @@ NOM.N<=ami de classe=>XXX.X : relation personnalisée réciproque. Écris ton pr
 <x>…</x> : contenu barré mais visible, sur une ou plusieurs lignes.
 
 X!>Y : X n’aime plus Y. X<!Y : Y n’aime plus X.
+
+FICHES ET GRAPHE
+Après une courte pause de saisie, une nouvelle personne reçoit sa fiche en fin de texte. Une relation déjà présente dans l’autre sens est réutilisée. Les événements entre crochets peuvent se modifier depuis chacune des deux fiches.
+Dans Graphe, ouvre Relations et coche les types à afficher. Le filtre s’applique aussi aux exports du graphe.
 
 DATES
 Chaque chiffre inconnu de l’année peut être remplacé par ? (202?, 20?6, ????).
@@ -1326,49 +1373,91 @@ function editorAction(label,action){
  button.onclick=action;
  toolsBar.append(button);
 }
-editorAction("Créer les fiches manquantes",()=>{
- const existing=new Set(cardSections(source.value).map(part=>part.title));
- const missing=Ve(source.value).people.filter(person=>!existing.has(person.id));
- 
- const cards=missing.map(person=>[person.id,"SX="+person.SX,...["ecl","cls"].flatMap(key=>person[key].map(value=>key+(value.startsWith("≠ ")?"!="+value.slice(2):"="+value)))].join("\n"));
- if(missing.length)source.value+=(source.value.endsWith("\n")?"\n":"\n\n")+cards.join("\n\n");
- const marker=" // ↪ miroir CRSH";
- const parts=cardSections(source.value);
- const entries=Ve(source.value).events.filter(be);
- const inverse={"=>":"<=","<=":"=>","!>":"<!","<!":"!>"};
- for(const part of parts.filter(p=>p.header)){
-  const lines=part.body.split("\n").map(line=>line.trimEnd().endsWith(marker)?line.trimEnd().slice(0,-marker.length):line);
-  const mirrors=new Set();
-  for(const entry of entries){
-   if(part.title!==entry.to||entry.from===entry.to)continue;
-   const match=entry.raw.match(new RegExp(entry.from.replace(".","\\.").replace("?","\\?")+"\\s*(<=>|<!>|!>|<!|=>|<=|<=[^<>]+=>)\\s*"+entry.to.replace(".","\\.").replace("?","\\?")));
-   if(!match)continue;
-   const core=entry.to+(inverse[match[1]]||match[1])+entry.from;
-   if(lines.some(line=>crshCodeLine(line).includes(core)&&line.includes(entry.raw.split(":")[0]+":")))continue;
-   const row=(entry.uncertain?"~~~":"")+entry.date+": "+core;
-   mirrors.add((entry.struck?"<x>"+row+"</x>":row));
-  }
-  part.body=lines.join("\n").trimEnd()+(mirrors.size?"\n"+[...mirrors].join("\n"):"");
- }
- source.value=parts.map(p=>(p.header+p.body).replace(/\n+$/,"")).filter(Boolean).join("\n\n");
- ce();z("Fiches et relations miroirs actualisées.");
+let syncSnapshot=new Map(), syncTimer, composing=false;
+function synchronizeEditor(){
+ clearTimeout(syncTimer);
+ if(composing)return;
+ const text=source.value;
+ const result=CrshCardSync.sync(text,Ve(text),syncSnapshot,crshCodeLine);
+ syncSnapshot=result.snapshot;
+ if(!result.edits.length)return;
+ const start=source.selectionStart,end=source.selectionEnd,direction=source.selectionDirection;
+ const top=source.scrollTop,left=source.scrollLeft;
+ for(const edit of result.edits)source.setRangeText(edit.value,edit.at,edit.at+edit.length,"preserve");
+ source.setSelectionRange(CrshCardSync.mapPosition(start,result.edits),CrshCardSync.mapPosition(end,result.edits),direction);
+ source.scrollTop=top;source.scrollLeft=left;ce();
+}
+function resetDocumentView(){
+ clearTimeout(syncTimer);syncSnapshot=new Map();selectedTypes=null;I.clear();Y="";
+}
+function scheduleSync(){
+ clearTimeout(syncTimer);
+ if(!composing)syncTimer=setTimeout(synchronizeEditor,450);
+}
+source.addEventListener("input",scheduleSync);
+source.addEventListener("compositionstart",()=>{composing=true;clearTimeout(syncTimer)});
+source.addEventListener("compositionend",()=>{composing=false;scheduleSync()});
+source.addEventListener("beforeinput",event=>{
+ if(event.inputType==="insertFromPaste" && source.selectionStart===0 && source.selectionEnd===source.value.length)syncSnapshot=new Map();
 });
+editorAction("Synchroniser les fiches",()=>{synchronizeEditor();z("Fiches et événements synchronisés.")});
 editorAction("Éditer par fiches",()=>{
- const dialog=document.createElement("dialog");
- const parts=cardSections(source.value);
- for(const part of parts){
-  if(!part.header&&!part.body)continue;
-  const details=document.createElement("details"),title=document.createElement("summary"),body=document.createElement("textarea");
-  title.textContent=part.title;body.value=part.body;body.setAttribute("aria-label",part.title);
-  body.oninput=()=>{part.body=body.value};
-  details.append(title,body);dialog.append(details);
+ synchronizeEditor();
+ const dialog=F("dialog"),container=F("div");
+ let parts=cardSections(source.value),draftSnapshot=syncSnapshot,timer;
+ const editors=new Map();
+ function assemble(){
+  return parts.map((p,i)=>{
+   const block=p.header+p.body;
+   return block && i<parts.length-1 && !block.endsWith("\n") ? block+"\n" : block;
+  }).join("");
  }
+ function display(){
+  for(const [index,part] of parts.entries()){
+   if(!part.header&&!part.body)continue;
+   if(!editors.has(index)){
+    const details=F("details"),title=F("summary"),body=F("textarea");
+    details.append(title,body);container.append(details);editors.set(index,body);
+    body.oninput=event=>{parts[index].body=body.value;clearTimeout(timer);if(!event.isComposing)timer=setTimeout(syncDraft,450)};
+   }
+   const body=editors.get(index);
+   body.previousElementSibling.textContent=part.title;body.setAttribute("aria-label",part.title);
+   if(body.value!==part.body)body.value=part.body;
+  }
+  for(const [index,body] of editors)if(!parts[index]||(!parts[index].header&&!parts[index].body)){body.parentElement.remove();editors.delete(index)}
+ }
+ function syncDraft(){
+  clearTimeout(timer);
+  const text=assemble(),result=CrshCardSync.sync(text,Ve(text),draftSnapshot,crshCodeLine);
+  draftSnapshot=result.snapshot;
+  if(!result.edits.length)return;
+  const active=document.activeElement;
+  let start,end,top=0;
+  let offset=0;
+  for(const [i,p] of parts.entries()){
+   const block=p.header+p.body;
+   if(editors.get(i)===active){start=offset+p.header.length+active.selectionStart;end=offset+p.header.length+active.selectionEnd;top=active.scrollTop;break}
+   offset+=block.length+(block&&i<parts.length-1&&!block.endsWith("\n")?1:0);
+  }
+  let updated=text;
+  for(const edit of result.edits)updated=updated.slice(0,edit.at)+edit.value+updated.slice(edit.at+edit.length);
+  parts=cardSections(updated);display();
+  if(start!==undefined){
+   start=CrshCardSync.mapPosition(start,result.edits);end=CrshCardSync.mapPosition(end,result.edits);offset=0;
+   for(const [i,p] of parts.entries()){
+    const begin=offset+p.header.length,limit=begin+p.body.length,body=editors.get(i);
+    if(body&&start>=begin&&start<=limit){body.parentElement.open=true;body.focus({preventScroll:true});body.setSelectionRange(start-begin,Math.min(end,limit)-begin);body.scrollTop=top;break}
+    offset=limit;
+   }
+  }
+ }
+ dialog.append(container);display();
  for(const label of ["Appliquer","Annuler"]){
-  const button=document.createElement("button");button.textContent=label;
-  button.onclick=()=>{if(label==="Appliquer"){source.value=parts.map((p,i)=>{const s=p.header+p.body;return s&&i<parts.length-1&&!s.endsWith("\n")?s+"\n":s}).join("");ce()}dialog.close()};
+  const button=F("button",label);
+  button.onclick=()=>{if(label==="Appliquer"){syncDraft();source.value=assemble();syncSnapshot=draftSnapshot;ce()}dialog.close()};
   dialog.append(button);
  }
- document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+ document.body.append(dialog);dialog.onclose=()=>{clearTimeout(timer);dialog.remove()};dialog.showModal();
 });
 
 ce();

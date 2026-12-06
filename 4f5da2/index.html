@@ -7,6 +7,7 @@
 <title>CRSH Studio</title>
 <link id="appIcon" rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%201024%22%3E%3Crect%20x%3D%2238%22%20y%3D%2238%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%22224%22%20fill%3D%22%23151b2f%22%2F%3E%3Crect%20x%3D%2255%22%20y%3D%2255%22%20width%3D%22914%22%20height%3D%22914%22%20rx%3D%22209%22%20fill%3D%22none%22%20stroke%3D%22%2343465e%22%20stroke-width%3D%228%22%2F%3E%3Cpath%20d%3D%22M290%20360L740%20330L545%20700Z%22%20fill%3D%22none%22%20stroke%3D%22%23b49aff%22%20stroke-width%3D%2226%22%2F%3E%3Ccircle%20cx%3D%22290%22%20cy%3D%22360%22%20r%3D%2278%22%20fill%3D%22%23b49aff%22%2F%3E%3Ccircle%20cx%3D%22740%22%20cy%3D%22330%22%20r%3D%2278%22%20fill%3D%22%2364dfc2%22%2F%3E%3Ccircle%20cx%3D%22545%22%20cy%3D%22700%22%20r%3D%2278%22%20fill%3D%22%23fa98be%22%2F%3E%3Cpath%20d%3D%22M510%2C425%20510%2C423%20511%2C417%20514%2C407%20520%2C395%20528%2C382%20540%2C370%20555%2C360%20572%2C352%20591%2C349%20611%2C350%20631%2C356%20649%2C366%20664%2C380%20676%2C397%20683%2C416%20686%2C436%20683%2C457%20676%2C477%20664%2C497%20649%2C516%20631%2C535%20611%2C552%20591%2C569%20572%2C586%20555%2C601%20540%2C616%20528%2C630%20520%2C643%20514%2C653%20511%2C661%20510%2C665%20510%2C667%20510%2C665%20509%2C661%20506%2C653%20500%2C643%20492%2C630%20480%2C616%20465%2C601%20448%2C586%20429%2C569%20409%2C552%20389%2C535%20371%2C516%20356%2C497%20344%2C477%20337%2C457%20334%2C436%20337%2C416%20344%2C397%20356%2C380%20371%2C366%20389%2C356%20409%2C350%20429%2C349%20448%2C352%20465%2C360%20480%2C370%20492%2C382%20500%2C395%20506%2C407%20509%2C417%20510%2C423Z%22%20fill%3D%22%23ec76a7%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="static/style.css">
+<script src="static/card-sync.js" defer></script>
 <script src="static/script.js" defer></script>
 </head>
 <body>
@@ -108,6 +109,13 @@
     <div id="graph" class="pane" hidden>
       <div class="graphbox">
         <div class="graphtools">
+          <details id="relationFilter">
+            <summary>Relations</summary>
+            <div class="relation-menu">
+              <label><input id="allRelationTypes" type="checkbox" checked> Toutes les relations</label>
+              <div id="relationTypes"></div>
+            </div>
+          </details>
           <button id="fit">Centrer</button>
           <button id="zoomIn" aria-label="Zoom avant">+</button>
           <button id="zoomOut" aria-label="Zoom arrière">−</button>
