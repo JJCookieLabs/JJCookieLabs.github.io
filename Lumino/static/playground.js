@@ -96,7 +96,7 @@ function selectEngine(value,remember=false){
  }
  for(const option of $("examples").querySelectorAll("[data-current]")){option.hidden=value!=="current";option.disabled=option.hidden;}
  $("run").disabled=value==="current";$("check").disabled=value==="current";
- $("engine-title").textContent=value==="current"?"LUMINO 2.4.51 · NATIVE LVM / EDITOR":value==="native"?"LUMINO 2.3-dev3 · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
+ $("engine-title").textContent=value==="current"?"LUMINO 2.4.51 · NATIVE LVM / EDITOR":value==="native"?"LUMINO "+browserBuild.engine+" · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
  $("engine-note").textContent=value==="current"?"2.4.51 editor only. Save .lmno and run lumino main.lmno locally. Select an older runtime for browser execution.":value==="native"?"Browser build: tuples, arbitrary-size integers, virtual OS/files and static lumWebsite. "+(conversions?"String conversions available. ":"")+"No desktop DLLs or network server.":"Legacy Python engine. "+(browserBuild?"Choose 2.3 for the C++ browser build.":"The 2.3 browser build is not yet available.");
  if(remember)set(ENGINE,value);
 }
@@ -107,7 +107,7 @@ async function readManifest(url,raw){
    const r=await fetch(url,{cache:"no-cache",signal:controller.signal});
    if(!r.ok)return null;
    const m=await r.json();
-   if(m.engine!=="2.3-dev3"||!/^build-\d+$/.test(m.build)||!/^[a-f0-9]{40}$/.test(m.source)||![m.jsSha256,m.wasmSha256].every(x=>/^[a-f0-9]{64}$/.test(x||"")))return null;
+   if(!["2.3-dev3","2.4.51"].includes(m.engine)||!/^build-\d+$/.test(m.build)||!/^[a-f0-9]{40}$/.test(m.source)||![m.jsSha256,m.wasmSha256].every(x=>/^[a-f0-9]{64}$/.test(x||"")))return null;
    return {...m,raw};
  }catch{return null;}finally{clearTimeout(timeout);}
 }
@@ -116,6 +116,7 @@ async function discoverBuild(){
  const [pages,raw]=await Promise.all([readManifest("Lumino/wasm/manifest.json",false),readManifest(rawRoot+"manifest.json",true)]);
  browserBuild=pages&&raw?(BigInt(raw.build.slice(6))>BigInt(pages.build.slice(6))?raw:pages):(pages||raw);
  engine.querySelector('[value="native"]').disabled=!browserBuild;
+ if(browserBuild)engine.querySelector('[value="native"]').textContent=browserBuild.engine+" · C++ / WASM";
  if(!worker)selectEngine(get(ENGINE)==="current"?"current":browserBuild&&get(ENGINE)!=="legacy"?"native":"legacy");
 }
 function clearPreview(){
@@ -147,7 +148,7 @@ function start(check=false){
  if(currentEngine==="current"){status("2.4.51 requires the local native runtime","bad");return;}
  if(code.value.length>MAX||stdin.value.length>MAX){status("Program or input too large","bad");return;}
  const source=code.value,input=stdin.value;
- output.textContent="";clearPreview();const isNative=currentEngine==="native";status(isNative?"Loading C++ WebAssembly engine…":"Loading Python 3.13 engine…");append(isNative?"[Loading Lumino 2.3-dev3…]\n":"[Loading Lumino 2.1…]\n");
+ output.textContent="";clearPreview();const isNative=currentEngine==="native";status(isNative?"Loading C++ WebAssembly engine…":"Loading Python 3.13 engine…");append(isNative?"[Loading Lumino "+browserBuild.engine+"…]\n":"[Loading Lumino 2.1…]\n");
  $("run").disabled=true;$("check").disabled=true;$("stop").disabled=false;engine.disabled=true;
  const id=++runId;
  try{

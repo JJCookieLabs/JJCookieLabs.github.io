@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: JJCookieLabs-Group/LuminoLanguage
-          ref: aa3543f862c146c80c54c52c6463d151fcc5ef43
+          ref: a3cc984ebd644e4bb050ae452da9b327f9f65b9b
           path: engine-source
           persist-credentials: false
       - uses: mymindstorm/setup-emsdk@v14
@@ -49,7 +49,7 @@ jobs:
           node Lumino/build/smoke.cjs out engine-source/tests/native/conversions.lmno
       - uses: actions/upload-artifact@v4
         with:
-          name: lumino-web-dev3
+          name: lumino-web-2451
           path: out/
           if-no-files-found: error
   publish:
@@ -64,7 +64,7 @@ jobs:
           ref: main
       - uses: actions/download-artifact@v4
         with:
-          name: lumino-web-dev3
+          name: lumino-web-2451
           path: staging
       - name: Publish only a validated browser build
         run: |
@@ -77,7 +77,7 @@ jobs:
           cp staging/lumino.js staging/lumino.wasm "$target/"
           js_hash=$(sha256sum "$target/lumino.js" | cut -d' ' -f1)
           wasm_hash=$(sha256sum "$target/lumino.wasm" | cut -d' ' -f1)
-          printf '{"engine":"2.3-dev3","build":"%s","source":"aa3543f862c146c80c54c52c6463d151fcc5ef43","jsSha256":"%s","wasmSha256":"%s","features":["string-conversions"]}\n' "$build" "$js_hash" "$wasm_hash" > Lumino/wasm/manifest.json
+          printf '{"engine":"2.4.51","build":"%s","source":"a3cc984ebd644e4bb050ae452da9b327f9f65b9b","jsSha256":"%s","wasmSha256":"%s","features":["string-conversions"]}\n' "$build" "$js_hash" "$wasm_hash" > Lumino/wasm/manifest.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- "$target" Lumino/wasm/manifest.json

@@ -33,7 +33,21 @@ inline shared_ptr<NativeModule> open_native(const string& name,const fs::path&,c
     return shared_ptr<NativeModule>(lumino_native_open(&host),lumino_native_close);
 }
 ''', encoding='utf-8')
-edit('lumino.cpp', 'if(!v->code){auto p=native_package_path(n);if(fs::is_regular_file(p))v->code=node("native_path",p.u8string());}', 'if(!v->code&&n=="lumWebsite")v->code=node("native_path","browser");')
+edit('lumino.cpp', 'if(v->module_path().empty()){auto p=native_package_path(n);if(fs::is_regular_file(p)){v->module_path()=p.u8string();v->native_path()=true;}}', 'if(v->module_path().empty()&&n=="lumWebsite"){v->module_path()="browser";v->native_path()=true;}')
 edit('lumino.cpp', 'this_thread::sleep_for(chrono::duration<double>(x));', 'throw Error("time.sleep/wait requires desktop Lumino");')
 edit('os_module.hpp', 'const string platform="Linux",sep="/",pathsep=":";', 'const string platform="Browser",sep="/",pathsep=":";')
 edit('os_module.hpp', 'return integer(std::system(cmd.c_str()));', 'throw Error("OS.system requires desktop Lumino");return val();')
+
+# Browser process metrics cannot read the host's /proc filesystem.
+p = root / 'rescon.hpp'
+s = p.read_text(encoding='utf-8')
+import re
+for name, signature, body in [
+    ('memory', r'inline uint64_t memory\(\)', 'throw Error("rescon: host memory unavailable in browser");'),
+    ('peak', r'inline uint64_t peak\(\)', 'throw Error("rescon: host peak memory unavailable in browser");'),
+    ('physical', r'inline uint64_t physical\(bool available\)', 'throw Error("rescon: host RAM unavailable in browser");'),
+    ('cpu_seconds', r'inline double cpu_seconds\(\)', 'return double(std::clock())/CLOCKS_PER_SEC;'),
+]:
+    s, count = re.subn(signature + r'\{\n#ifdef _WIN32\n.*?\n#endif\n\}', lambda m: m.group(0).split('{\n')[0]+'{'+body+'}', s, flags=re.S)
+    if count != 1: raise SystemExit('Unexpected rescon source: '+name)
+p.write_text(s, encoding='utf-8')
