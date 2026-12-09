@@ -1,10 +1,10 @@
-# Lumino Playground
+# Lumino Playground — 2.4.53
 
-The root index.html supports a 2.3-dev3 C++17 WebAssembly build and the original 2.1 Pyodide legacy engine. The default is the native browser engine once a verified build exists. If it is unavailable, the legacy engine remains usable. Existing source drafts are preserved; switching engines does not silently rewrite old list arguments to tuples.
+The root index.html supports 2.4.53, 2.4.51 and 2.3-dev3 C++17 WebAssembly builds and the original 2.1 Pyodide legacy engine. The default is the native browser engine once a verified build exists. If it is unavailable, the legacy engine remains usable. Existing source drafts are preserved; switching engines does not silently rewrite old list arguments to tuples.
 
 ## Browser build
 
-The Lumino browser workflow checks out the pinned native source d76ba796b58a53a804e643f28fd5a60c37a56569, adapts only desktop-dependent features with Lumino/build/prepare_web.py, compiles through Emscripten, and runs Node-based WASM smoke tests before publishing a versioned build and SHA-256 manifest. The worker checks both generated files against the manifest. If the Pages deployment has not yet picked up the bot commit, the worker can load those files from the same public GitHub repository through raw.githubusercontent.com. The checksums protect against corrupt downloads, not compromise of the trusted repository.
+The Lumino browser workflow checks out the pinned native source 0b442e5924757b10bdd1e7078562b19ac751bb6d, adapts only desktop-dependent features with Lumino/build/prepare_web.py, compiles through Emscripten, and runs Node-based WASM smoke tests before publishing a versioned build and SHA-256 manifest. The worker checks both generated files against the manifest. If the Pages deployment has not yet picked up the bot commit, the worker can load those files from the same public GitHub repository through raw.githubusercontent.com. The checksums protect against corrupt downloads, not compromise of the trusted repository.
 
 The native web build includes the real parser, tuples, arbitrary-size integers, math, random, virtual filemgr, browser OS and static lumWebsite components. Use lw.export("index.html") to display a static preview and download the result. The preview has no scripts or interactive callbacks, runs in a sandboxed iframe with external resources blocked, and is not a native HTTP server. LPM, native DLL/SO installation, OS.system, time.sleep/wait, httpserver and setNewAPI require the desktop engine in this preview. OS describes a virtual browser environment, not the user's operating system. Files do not persist between runs.
 
@@ -13,3 +13,5 @@ The original 2.1 runtime uses Pyodide 0.28.3 and is preserved under Lumino/runti
 Old homepage archived as education.html. Existing projects are unchanged. Test locally with python -m http.server 8000, then open http://localhost:8000 (not file://). WebAssembly assets need a validated build and HTTPS or localhost for checksum verification.
 
 Manual checks: both engine modes, functions, big integers, OS, virtual files, static website preview and download, syntax errors, Stop, input, and saved draft.
+
+2.4.53 supports the new declaration syntax, typed list/tuple/set, explicit return/break/continue, .default(), single-argument shorthand and smanip.encode(). All five native regression files are tested in the real WASM build before promotion.

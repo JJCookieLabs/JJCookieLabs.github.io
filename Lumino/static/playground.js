@@ -21,13 +21,16 @@ const nativeExamples={
  website:'addm //lumWebsite// as //lw//\nlw.init()\n\nlw.title("My Lumino website")\nlw.navbar():{\n    lw.text("Lumino",24)\n}\nlw.text("Hello World!",32,style:(dct)={"color":"#2563eb","bold":TRUE})\nlw.markdown("## Powered by Lumino\\n- Static HTML\\n- No JavaScript required")\nlw.export("index.html")\n'
 };
 const currentExamples={...nativeExamples,rescon:'addm //lumlan//\naddm //rescon//\nlumlan.init()\nrescon.init()\nlumlan.cprint(rescon.elapsed(),"\\n")\n'};
-let examples=currentExamples;
+const modernExamples={...currentExamples,
+ syntax:'addm //lumlan//\nlumlan.init()\n\nconst MAX:(int)=5\nlist results:(int)\ntuple point:(int)=(2,3)\nset ids:(int)={1,2,2,3}\ndict data={"active":TRUE}\nlumlan.defin("power",(x:(int),n:(int).default(2)),return:(int)):{\n    <"power">:return x**n\n}\nfor(i:(int)=0,i<MAX,i++):{\n    if(i==2):{<"for">:continue}\n    results.append(function("power",(i)))\n}\nlumlan.cprint(results,"\\n",point,"\\n",ids,"\\n",data,"\\n")\n',
+ encoding:'addm //lumlan//\naddm //smanip//\nlumlan.init()\nsmanip.init()\nvar message:(string)="Hello Lumino!"\nlumlan.cprint(message.smanip.encode("base64"),"\\n")\nlumlan.cprint(message.smanip.encode("utf-8"),"\\n")\n'};
+let examples=modernExamples;
 const DRAFT="jjc_lumino_draft_v1",THEME="jjc_lumino_theme_v1",ENGINE="jjc_lumino_engine_v2",MAX=100000;
 function get(key){try{return localStorage.getItem(key);}catch{return null;}}
 function set(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
 function status(text,kind=""){$("status").textContent=text;$("status").className=kind;}
 function escapeHTML(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-const tokens=/\^[\s\S]*?(?:\^|$)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[A-Za-z_]\w*\/\/|#[A-Za-z_]\w*#|\b(?:addm|as|from|use|var|const|tmp|global|int|float|string|str|char|byte|bytes|bool|lst|dct|tuple|set|complex|any|void|VOID|TRUE|FALSE|NULL|if|else|switch|case|default|while|for|in|break|continue|pass|return|try|except|finally|raise|assert|enum|lambda|function|class|defin|AND|OR|NOT|BAND|BOR|XOR|BNOT|LSHIFT|RSHIFT)\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|==|!=|<=|>=|\/%|\+\+|--|\*\*|[+\-*\/%<>=!]/g;
+const tokens=/\^[\s\S]*?(?:\^|$)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[A-Za-z_]\w*\/\/|#[A-Za-z_]\w*#|\b(?:addm|as|from|use|var|const|tmp|global|int|float|string|str|char|byte|bytes|bool|lst|dct|list|dict|tuple|set|complex|any|void|VOID|TRUE|FALSE|NULL|if|else|switch|case|default|while|for|in|break|continue|pass|return|try|except|finally|raise|assert|enum|lambda|function|class|defin|AND|OR|NOT|BAND|BOR|XOR|BNOT|LSHIFT|RSHIFT)\b|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|==|!=|<=|>=|\/%|\+\+|--|\*\*|[+\-*\/%<>=!]/g;
 function color(s){
  let html="",last=0;
  for(const m of s.matchAll(tokens)){
@@ -63,7 +66,7 @@ code.addEventListener("keydown",e=>{
 });
 $("examples").onchange=()=>{
  const key=$("examples").value;
- if(examples[key]&&(!code.value.trim()||[...Object.values(legacyExamples),...Object.values(nativeExamples),...Object.values(currentExamples)].includes(code.value)||confirm("Replace the current draft with this example?"))) {
+ if(examples[key]&&(!code.value.trim()||[...Object.values(legacyExamples),...Object.values(nativeExamples),...Object.values(currentExamples),...Object.values(modernExamples)].includes(code.value)||confirm("Replace the current draft with this example?"))) {
    replaceSource(examples[key]);if(key==="input")stdin.value="Lumino";
  }
  $("examples").value="";
@@ -85,14 +88,15 @@ $("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="light"
 $("clear").onclick=()=>{output.textContent="";};
 let worker=null,timer=null,runId=0,browserBuild=null,currentEngine="native",generatedHTML="";
 const engine=$("engine"),rawRoot="https://raw.githubusercontent.com/JJCookieLabs/JJCookieLabs.github.io/main/Lumino/wasm/";
-const builds={native:{"engine":"2.4.51","build":"build-48297475474","source":"a3cc984ebd644e4bb050ae452da9b327f9f65b9b","jsSha256":"0155e3565ad876f809a723af36747124c67bd03c129b1ed91323bedb63fd1179","wasmSha256":"ba3ef3d5bdfe2d7e36fa0e7e28cd8a25ba520ef7a987c10cd7a7fea5f36a6ad6","features":["string-conversions"]},dev3:{"engine":"2.3-dev3","build":"build-47693716105","source":"aa3543f862c146c80c54c52c6463d151fcc5ef43","jsSha256":"6323628ad89ffb0a9e086e5f63eec125fcd91d69245a810c19b0dcb36bf5b86b","wasmSha256":"202ed2a42ade910499c9951c01b9f1b41955ff8615de5132db859f4ac5818c19","features":["string-conversions"]}};
+const builds={native:{"engine":"2.4.53","build":"build-48416398813","source":"0b442e5924757b10bdd1e7078562b19ac751bb6d","jsSha256":"0155e3565ad876f809a723af36747124c67bd03c129b1ed91323bedb63fd1179","wasmSha256":"0efdc7e6edd70aa85b8179f12f061d286be13de21639a140ab2f8a34b8a00d1c","features":["string-conversions","encode","explicit-control","typed-collections","default-parameters"]},v2451:{"engine":"2.4.51","build":"build-48297475474","source":"a3cc984ebd644e4bb050ae452da9b327f9f65b9b","jsSha256":"0155e3565ad876f809a723af36747124c67bd03c129b1ed91323bedb63fd1179","wasmSha256":"ba3ef3d5bdfe2d7e36fa0e7e28cd8a25ba520ef7a987c10cd7a7fea5f36a6ad6","features":["string-conversions"]},dev3:{"engine":"2.3-dev3","build":"build-47693716105","source":"aa3543f862c146c80c54c52c6463d151fcc5ef43","jsSha256":"6323628ad89ffb0a9e086e5f63eec125fcd91d69245a810c19b0dcb36bf5b86b","wasmSha256":"202ed2a42ade910499c9951c01b9f1b41955ff8615de5132db859f4ac5818c19","features":["string-conversions"]}};
 function selectEngine(value,remember=false){
- if(!["native","dev3","legacy"].includes(value))value="native";
+ if(!["native","v2451","dev3","legacy"].includes(value))value="native";
  currentEngine=value;engine.value=value;
  browserBuild=builds[value]||null;
- examples=value==="native"?currentExamples:value==="dev3"?nativeExamples:legacyExamples;
+ examples=value==="native"?modernExamples:value==="v2451"?currentExamples:value==="dev3"?nativeExamples:legacyExamples;
  for(const option of $("examples").querySelectorAll("[data-native]")){option.hidden=value==="legacy";option.disabled=option.hidden;}
- for(const option of $("examples").querySelectorAll("[data-current]")){option.hidden=value!=="native";option.disabled=option.hidden;}
+ for(const option of $("examples").querySelectorAll("[data-current]")){option.hidden=value!=="native"&&value!=="v2451";option.disabled=option.hidden;}
+ for(const option of $("examples").querySelectorAll("[data-2453]")){option.hidden=value!=="native";option.disabled=option.hidden;}
  $("run").disabled=false;$("check").disabled=false;
  $("engine-title").textContent=browserBuild?"LUMINO "+browserBuild.engine+" · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
  $("engine-note").textContent=browserBuild?"Real C++ browser engine. Virtual files only; desktop modules and host resource metrics may be unavailable.":"Legacy Python engine.";
@@ -115,7 +119,7 @@ $("save-html").onclick=()=>{
  const url=URL.createObjectURL(new Blob([generatedHTML],{type:"text/html;charset=utf-8"}));
  const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-selectEngine(get(ENGINE)==="legacy"?"legacy":get(ENGINE)==="dev3"?"dev3":"native");
+selectEngine(get(ENGINE)||"native");
 function append(s){output.append(document.createTextNode(s));output.scrollTop=output.scrollHeight;}
 function finish(text,kind=""){
  clearTimeout(timer);timer=null;if(worker)worker.terminate();worker=null;runId++;
