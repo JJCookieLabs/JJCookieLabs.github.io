@@ -20,7 +20,7 @@ const nativeExamples={
  os:'addm //OS//\naddm //lumlan//\nlumlan.init()\n\nlumlan.cprint("Platform: \\f{OS.platform()}\\n")\nlumlan.cprint("Workspace: \\f{OS.getcwd()}\\n")\n',
  website:'addm //lumWebsite// as //lw//\nlw.init()\n\nlw.title("My Lumino website")\nlw.navbar():{\n    lw.text("Lumino",24)\n}\nlw.text("Hello World!",32,style:(dct)={"color":"#2563eb","bold":TRUE})\nlw.markdown("## Powered by Lumino\\n- Static HTML\\n- No JavaScript required")\nlw.export("index.html")\n'
 };
-const currentExamples={...nativeExamples,rescon:'addm //lumlan//\naddm //rescon//\nlumlan.init()\nrescon.init()\nlumlan.cprint(rescon.report(),"\\n")\n'};
+const currentExamples={...nativeExamples,rescon:'addm //lumlan//\naddm //rescon//\nlumlan.init()\nrescon.init()\nlumlan.cprint(rescon.elapsed(),"\\n")\n'};
 let examples=currentExamples;
 const DRAFT="jjc_lumino_draft_v1",THEME="jjc_lumino_theme_v1",ENGINE="jjc_lumino_engine_v2",MAX=100000;
 function get(key){try{return localStorage.getItem(key);}catch{return null;}}
@@ -83,42 +83,22 @@ $("download").onclick=()=>{
 if(get(THEME)==="light")document.documentElement.dataset.theme="light";
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=t;set(THEME,t);};
 $("clear").onclick=()=>{output.textContent="";};
-let worker=null,timer=null,runId=0,browserBuild=null,currentEngine="current",generatedHTML="";
+let worker=null,timer=null,runId=0,browserBuild=null,currentEngine="native",generatedHTML="";
 const engine=$("engine"),rawRoot="https://raw.githubusercontent.com/JJCookieLabs/JJCookieLabs.github.io/main/Lumino/wasm/";
+const builds={native:{"engine":"2.4.51","build":"build-48297475474","source":"a3cc984ebd644e4bb050ae452da9b327f9f65b9b","jsSha256":"0155e3565ad876f809a723af36747124c67bd03c129b1ed91323bedb63fd1179","wasmSha256":"ba3ef3d5bdfe2d7e36fa0e7e28cd8a25ba520ef7a987c10cd7a7fea5f36a6ad6","features":["string-conversions"]},dev3:{"engine":"2.3-dev3","build":"build-47693716105","source":"aa3543f862c146c80c54c52c6463d151fcc5ef43","jsSha256":"6323628ad89ffb0a9e086e5f63eec125fcd91d69245a810c19b0dcb36bf5b86b","wasmSha256":"202ed2a42ade910499c9951c01b9f1b41955ff8615de5132db859f4ac5818c19","features":["string-conversions"]}};
 function selectEngine(value,remember=false){
- if(value==="native"&&!browserBuild)value="legacy";
+ if(!["native","dev3","legacy"].includes(value))value="native";
  currentEngine=value;engine.value=value;
- examples=value==="current"?currentExamples:value==="native"?nativeExamples:legacyExamples;
- const conversions=Array.isArray(browserBuild?.features)&&browserBuild.features.includes("string-conversions");
- for(const option of $("examples").querySelectorAll("[data-native]")){
-   option.hidden=value!=="current"&&(value!=="native"||(option.hasAttribute("data-conversions")&&!conversions));
-   option.disabled=option.hidden;
- }
- for(const option of $("examples").querySelectorAll("[data-current]")){option.hidden=value!=="current";option.disabled=option.hidden;}
- $("run").disabled=value==="current";$("check").disabled=value==="current";
- $("engine-title").textContent=value==="current"?"LUMINO 2.4.51 · NATIVE LVM / EDITOR":value==="native"?"LUMINO "+browserBuild.engine+" · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
- $("engine-note").textContent=value==="current"?"2.4.51 editor only. Save .lmno and run lumino main.lmno locally. Select an older runtime for browser execution.":value==="native"?"Browser build: tuples, arbitrary-size integers, virtual OS/files and static lumWebsite. "+(conversions?"String conversions available. ":"")+"No desktop DLLs or network server.":"Legacy Python engine. "+(browserBuild?"Choose 2.3 for the C++ browser build.":"The 2.3 browser build is not yet available.");
+ browserBuild=builds[value]||null;
+ examples=value==="native"?currentExamples:value==="dev3"?nativeExamples:legacyExamples;
+ for(const option of $("examples").querySelectorAll("[data-native]")){option.hidden=value==="legacy";option.disabled=option.hidden;}
+ for(const option of $("examples").querySelectorAll("[data-current]")){option.hidden=value!=="native";option.disabled=option.hidden;}
+ $("run").disabled=false;$("check").disabled=false;
+ $("engine-title").textContent=browserBuild?"LUMINO "+browserBuild.engine+" · C++ WEBASSEMBLY":"LUMINO 2.1 · LEGACY PLAYGROUND";
+ $("engine-note").textContent=browserBuild?"Real C++ browser engine. Virtual files only; desktop modules and host resource metrics may be unavailable.":"Legacy Python engine.";
  if(remember)set(ENGINE,value);
 }
 engine.onchange=()=>{if(!worker){selectEngine(engine.value,true);clearPreview();}};
-async function readManifest(url,raw){
- const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6000);
- try{
-   const r=await fetch(url,{cache:"no-cache",signal:controller.signal});
-   if(!r.ok)return null;
-   const m=await r.json();
-   if(!["2.3-dev3","2.4.51"].includes(m.engine)||!/^build-\d+$/.test(m.build)||!/^[a-f0-9]{40}$/.test(m.source)||![m.jsSha256,m.wasmSha256].every(x=>/^[a-f0-9]{64}$/.test(x||"")))return null;
-   return {...m,raw};
- }catch{return null;}finally{clearTimeout(timeout);}
-}
-async function discoverBuild(){
- // Pages can lag behind a bot commit. Compare both manifests rather than always selecting the older deployed build.
- const [pages,raw]=await Promise.all([readManifest("Lumino/wasm/manifest.json",false),readManifest(rawRoot+"manifest.json",true)]);
- browserBuild=pages&&raw?(BigInt(raw.build.slice(6))>BigInt(pages.build.slice(6))?raw:pages):(pages||raw);
- engine.querySelector('[value="native"]').disabled=!browserBuild;
- if(browserBuild)engine.querySelector('[value="native"]').textContent=browserBuild.engine+" · C++ / WASM";
- if(!worker)selectEngine(get(ENGINE)==="current"?"current":browserBuild&&get(ENGINE)!=="legacy"?"native":"legacy");
-}
 function clearPreview(){
  generatedHTML="";$("preview-panel").hidden=true;$("preview-frame").removeAttribute("srcdoc");
 }
@@ -135,8 +115,7 @@ $("save-html").onclick=()=>{
  const url=URL.createObjectURL(new Blob([generatedHTML],{type:"text/html;charset=utf-8"}));
  const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-selectEngine("legacy");
-discoverBuild();
+selectEngine(get(ENGINE)==="legacy"?"legacy":get(ENGINE)==="dev3"?"dev3":"native");
 function append(s){output.append(document.createTextNode(s));output.scrollTop=output.scrollHeight;}
 function finish(text,kind=""){
  clearTimeout(timer);timer=null;if(worker)worker.terminate();worker=null;runId++;
@@ -145,10 +124,9 @@ function finish(text,kind=""){
 }
 function start(check=false){
  if(worker)return;
- if(currentEngine==="current"){status("2.4.51 requires the local native runtime","bad");return;}
  if(code.value.length>MAX||stdin.value.length>MAX){status("Program or input too large","bad");return;}
  const source=code.value,input=stdin.value;
- output.textContent="";clearPreview();const isNative=currentEngine==="native";status(isNative?"Loading C++ WebAssembly engine…":"Loading Python 3.13 engine…");append(isNative?"[Loading Lumino "+browserBuild.engine+"…]\n":"[Loading Lumino 2.1…]\n");
+ output.textContent="";clearPreview();const isNative=currentEngine!=="legacy";status(isNative?"Loading C++ WebAssembly engine…":"Loading Python 3.13 engine…");append(isNative?"[Loading Lumino "+browserBuild.engine+"…]\n":"[Loading Lumino 2.1…]\n");
  $("run").disabled=true;$("check").disabled=true;$("stop").disabled=false;engine.disabled=true;
  const id=++runId;
  try{
