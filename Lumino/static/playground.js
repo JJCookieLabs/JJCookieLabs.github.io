@@ -116,7 +116,7 @@ async function discoverBuild(){
  const [pages,raw]=await Promise.all([readManifest("Lumino/wasm/manifest.json",false),readManifest(rawRoot+"manifest.json",true)]);
  browserBuild=pages&&raw?(BigInt(raw.build.slice(6))>BigInt(pages.build.slice(6))?raw:pages):(pages||raw);
  engine.querySelector('[value="native"]').disabled=!browserBuild;
- if(!worker)selectEngine("current");
+ if(!worker)selectEngine(get(ENGINE)==="current"?"current":browserBuild&&get(ENGINE)!=="legacy"?"native":"legacy");
 }
 function clearPreview(){
  generatedHTML="";$("preview-panel").hidden=true;$("preview-frame").removeAttribute("srcdoc");
@@ -134,7 +134,7 @@ $("save-html").onclick=()=>{
  const url=URL.createObjectURL(new Blob([generatedHTML],{type:"text/html;charset=utf-8"}));
  const a=document.createElement("a");a.href=url;a.download="index.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-selectEngine("current");
+selectEngine("legacy");
 discoverBuild();
 function append(s){output.append(document.createTextNode(s));output.scrollTop=output.scrollHeight;}
 function finish(text,kind=""){
