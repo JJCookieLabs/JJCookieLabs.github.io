@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: JJCookieLabs-Group/LuminoLanguage
-          ref: a3cc984ebd644e4bb050ae452da9b327f9f65b9b
+          ref: 0b442e5924757b10bdd1e7078562b19ac751bb6d
           path: engine-source
           persist-credentials: false
       - uses: mymindstorm/setup-emsdk@v14
@@ -46,10 +46,10 @@ jobs:
             -sEXPORTED_FUNCTIONS=_lumino_web_run -sEXPORTED_RUNTIME_METHODS=FS \
             -sFORCE_FILESYSTEM=1 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
             -sINITIAL_MEMORY=33554432 -sMAXIMUM_MEMORY=134217728 -sSTACK_SIZE=4194304
-          node Lumino/build/smoke.cjs out engine-source/tests/native/conversions.lmno
+          node Lumino/build/smoke.cjs out engine-source/tests/native/conversions.lmno engine-source/tests/native/{smanip_encode,relaxed_function_args,explicit_control_defaults,declaration_shortcuts,collection_shortcuts}.lmno
       - uses: actions/upload-artifact@v4
         with:
-          name: lumino-web-2451
+          name: lumino-web-2453
           path: out/
           if-no-files-found: error
   publish:
@@ -64,7 +64,7 @@ jobs:
           ref: main
       - uses: actions/download-artifact@v4
         with:
-          name: lumino-web-2451
+          name: lumino-web-2453
           path: staging
       - name: Publish only a validated browser build
         run: |
@@ -77,10 +77,12 @@ jobs:
           cp staging/lumino.js staging/lumino.wasm "$target/"
           js_hash=$(sha256sum "$target/lumino.js" | cut -d' ' -f1)
           wasm_hash=$(sha256sum "$target/lumino.wasm" | cut -d' ' -f1)
-          printf '{"engine":"2.4.51","build":"%s","source":"a3cc984ebd644e4bb050ae452da9b327f9f65b9b","jsSha256":"%s","wasmSha256":"%s","features":["string-conversions"]}\n' "$build" "$js_hash" "$wasm_hash" > Lumino/wasm/manifest.json
+          printf '{"engine":"2.4.53","build":"%s","source":"0b442e5924757b10bdd1e7078562b19ac751bb6d","jsSha256":"%s","wasmSha256":"%s","features":["string-conversions","encode","explicit-control","typed-collections","default-parameters"]}\n' "$build" "$js_hash" "$wasm_hash" > Lumino/wasm/manifest.json
+          python3 Lumino/build/publish_2453.py
+          node --check Lumino/static/playground.js
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- "$target" Lumino/wasm/manifest.json
+          git add -- "$target" Lumino/wasm/manifest.json Lumino/static/playground.js index.html Lumino/README.md
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publish tested Lumino WebAssembly $build"
           git push origin HEAD:main

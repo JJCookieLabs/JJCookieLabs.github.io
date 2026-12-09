@@ -52,5 +52,10 @@ lumlan.cprint("OK")`, '你好\n');
   const source = fs.readFileSync(process.argv[3], 'utf8');
   const g = await run(source);
   assert.equal(g.code,0,JSON.stringify(g)); assert.equal(g.out,'Conversions OK\n');
+  for (const file of process.argv.slice(4)) {
+    const result = await run(fs.readFileSync(file, 'utf8'));
+    assert.equal(result.code,0,file+': '+JSON.stringify(result));
+    console.log('PASS: '+file);
+  }
   console.log('PASS: WASM arithmetic, tuples, input, virtual files, OS, static website, errors, syntax check and string conversions');
 })().catch(e=>{console.error(e);process.exitCode=1;});
