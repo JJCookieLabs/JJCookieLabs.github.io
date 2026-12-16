@@ -48,11 +48,11 @@ const history=[null];let position=0,current=null;
 function parse(value){
   const text=value.trim();
   if(!text)return null;
-  if(/^[a-z][a-z0-9+.-]*:/i.test(text)&&!/^https?:\/\//i.test(text))return {error:"Seules les adresses HTTP et HTTPS sont autorisées."};
   let url;
   try{
     if(/^https?:\/\//i.test(text))url=new URL(text);
     else if(/^(?:[\w-]+\.)+[\w-]+(?::\d+)?(?:[/?#].*)?$/i.test(text))url=new URL("https://"+text);
+    else if(/^[a-z][a-z0-9+.-]*:/i.test(text))return {error:"Seules les adresses HTTP et HTTPS sont autorisées."};
     else return {url:"https://duckduckgo.com/?q="+encodeURIComponent(text),search:true};
     if(!["https:","http:"].includes(url.protocol)||url.username||url.password)return {error:"Adresse non autorisée."};
     return {url:url.href};
