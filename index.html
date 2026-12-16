@@ -1,14 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JJCookieLabs</title>
-  <link rel="canonical" href="https://jjcookielabs.github.io/s_index.html">
-  <meta http-equiv="refresh" content="0; url=./s_index.html">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Mini navigateur web JJCookieLabs : ouvrez des sites compatibles dans un onglet intégré.">
+<meta name="theme-color" content="#111827">
+<title>JJCookieLabs | Mini Browser</title>
+<style>
+:root{color-scheme:dark;--bg:#111827;--bar:#1c2636;--panel:#172131;--border:#344256;--text:#f4f7fb;--muted:#a8b5c8;--accent:#a5e8cc;--hover:#303f54}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--bar);border-bottom:1px solid var(--border)}.top{min-height:44px;display:flex;align-items:center;gap:12px;padding:8px 16px}.logo{font-weight:750;letter-spacing:-.3px}.logo span{color:var(--accent)}.top a{color:var(--muted);text-decoration:none;font-size:13px;margin-left:auto}.top a+a{margin-left:4px}.top a:hover{color:var(--text)}
+.toolbar{display:flex;gap:7px;align-items:center;padding:8px 12px 12px;flex-wrap:wrap}.controls{display:flex;gap:5px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);height:38px;min-width:38px;padding:0 10px;font:inherit;cursor:pointer;text-decoration:none}.btn:hover:not(:disabled){background:var(--hover)}.btn:disabled{opacity:.35;cursor:default}.btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.address{display:flex;align-items:center;flex:1;min-width:180px;border:1px solid var(--border);background:#101827;border-radius:10px;height:40px;padding-left:12px;gap:8px}.address:focus-within{border-color:var(--accent)}.address input{flex:1;min-width:0;border:0;outline:none!important;color:var(--text);background:transparent;font:inherit}.go{background:var(--accent);color:#152f26;font-weight:700;border-radius:7px;height:32px;margin-right:3px;padding:0 14px}.go:hover:not(:disabled){background:#c1f5df}.open{border:1px solid var(--border);font-size:13px;white-space:nowrap}.open svg{width:17px}
+.status{min-height:28px;padding:5px 16px;background:#141e2e;color:var(--muted);font-size:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #293548}.status a{color:var(--accent);white-space:nowrap}.status span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;min-height:0;position:relative}iframe{width:100%;height:100%;border:0;background:white;display:block}.hidden,[hidden]{display:none!important}.start{height:100%;overflow:auto;display:grid;place-items:center;padding:28px}.start-inner{width:min(100%,650px);text-align:center}.start h1{font-size:clamp(34px,6vw,58px);letter-spacing:-2px;margin:0 0 12px}.start p{color:var(--muted);line-height:1.6;margin:0 auto 30px;max-width:510px}.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tile{background:var(--panel);border:1px solid var(--border);border-radius:14px;color:var(--text);padding:22px 10px;text-decoration:none;display:flex;flex-direction:column;gap:10px;align-items:center;font-weight:650;font-size:14px;cursor:pointer}.tile:hover{background:#243248;border-color:#78998d}.tile i{font-style:normal;font-size:24px;color:var(--accent)}.note{font-size:13px;margin-top:24px!important}.warn{color:#f4c18c}
+@media(max-width:600px){.top{padding:8px 10px}.toolbar{padding:6px 8px;gap:5px}.controls{gap:0}.controls .btn{min-width:32px;padding:0 6px}.address{order:3;flex:1 0 100%}.open{margin-left:auto}.shortcuts{grid-template-columns:1fr}.tile{flex-direction:row;padding:14px 18px}.start h1{font-size:38px}.status{padding:5px 8px}.top a{font-size:12px}}
+</style>
 </head>
 <body>
-  <p><a href="./s_index.html">Continue to JJCookieLabs</a></p>
-  <p>Lumino Playground has moved to <a href="https://luminolanguage.github.io/playground/">the official Lumino website</a>.</p>
-</body>
-</html>
+<header>
+<div class="top"><div class="logo">JJCookieLabs <span>Browser</span></div><a href="./s_index.html">Projets</a><a href="https://luminolanguage.github.io/">Lumino</a></div>
+<div class="toolbar">
+<div class="controls">
+<button class="btn" id="back" type="button" aria-label="Adresse précédente" title="Adresse précédente" disabled><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
+<button class="btn" id="forward" type="button" aria-label="Adresse suivante" title="Adresse suivante" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+<button class="btn" id="reload" type="button" aria-label="Actualiser l’adresse" title="Actualiser l’adresse" disabled><svg viewBox="0 0 24 24"><path d="M20 6v5h-5m5 0a8 8 0 1 0-2 7"/></svg></button>
+<button class="btn" id="home" type="button" aria-label="Accueil" title="Accueil"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg></button>
+</div>
+<form id="address-form" class="address"><input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Adresse du site ou recherche" placeholder="Saisir une adresse HTTPS ou une recherche"><button type="submit" class="btn go">Aller</button></form>
+<button type="button" class="btn open" id="external" disabled><svg viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m10-1v8H3V4h8"/></svg> Nouvel onglet</button>
+</div>
+<div class="status"><span id="status" role="status">Prêt</span><a id="direct" target="_blank" rel="noopener noreferrer" hidden>Ouvrir directement</a></div>
+</header>
+<main>
+<section id="start" class="start"><div class="start-inner"><h1>Mini Browser</h1><p>Saisis une URL ou une recherche pour naviguer dans cette page.</p>
+<div class="shortcuts">
+<button class="tile" data-url="https://luminolanguage.github.io/"><i aria-hidden="true">✦</i>Site Lumino</button>
+<button class="tile" data-url="https://luminolanguage.github.io/playground/"><i aria-hidden="true">▷</i>Playground</button>
+<a class="tile" href="./s_index.html"><i aria-hidden="true">⌘</i>JJCookieLabs</a>
+</div><p class="note">Certains sites bloquent l’affichage dans une page intégrée. Utilise « Nouvel onglet » si le site ne s’affiche pas. Les recherches sont ouvertes via DuckDuckGo.</p></div></section>
+<iframe id="view" title="Site web intégré" sandbox="allow-scripts allow-forms allow-popups allow-downloads" referrerpolicy="no-referrer" hidden></iframe>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const input=$("address"),frame=$("view"),start=$("start"),status=$("status"),direct=$("direct");
+const history=[null];let position=0,current=null;
+function parse(value){
+  const text=value.trim();
+  if(!text)return null;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(text)&&!/^https?:\/\//i.test(text))return {error:"Seules les adresses HTTP et HTTPS sont autorisées."};
+  let url;
+  try{
+    if(/^https?:\/\//i.test(text))url=new URL(text);
+    else if(/^(?:[\w-]+\.)+[\w-]+(?::\d+)?(?:[/?#].*)?$/i.test(text))url=new URL("https://"+text);
+    else return {url:"https://duckduckgo.com/?q="+encodeURIComponent(text),search:true};
+    if(!["https:","http:"].includes(url.protocol)||url.username||url.password)return {error:"Adresse non autorisée."};
+    return {url:url.href};
+  }catch{return {error:"Adresse invalide."};}
+}
+function show(url,search=false){
+  current=url;input.value=url||"";
+  start.hidden=!!url;frame.hidden=!url;
+  $("back").disabled=position===0;$("forward").disabled=position===history.length-1;
+  $("reload").disabled=!url;$("external").disabled=!url;
+  direct.hidden=!url;
+  if(!url){frame.removeAttribute("src");direct.removeAttribute("href");status.textContent="Prêt";return;}
+  direct.href=url;frame.src=url;
+  status.textContent=url.startsWith("http:")?"HTTP peut être bloqué sur cette page HTTPS.":search?"Recherche demandée. Ouvre-la directement si elle est bloquée.":"Affichage intégré demandé. Si le site est bloqué, ouvre-le directement.";
+}
+function navigate(url,search=false){
+  history.splice(position+1);history.push(url);position=history.length-1;show(url,search);
+}
+$("address-form").addEventListener("submit",e=>{e.preventDefault();const result=parse(input.value);if(!result)return;if(result.error){status.textContent=result.error;return;}navigate(result.url,result.search);});
+$("back").onclick=()=>{if(position>0)show(history[--position]);};
+$("forward").onclick=()=>{if(position<history.length-1)show(history[++position]);};
+$("reload").onclick=()=>{if(current)show(current);};
+$("home").onclick=()=>{if(current)navigate(null);};
+$("external").onclick=()=>{if(current)window.open(current,"_blank","noopener,noreferrer");};
+document.querySelectorAll("[data-url]").forEach(b=>b.onclick=()=>navigate(b.dataset.url));
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="l"){e.preventDefault();input.focus();input.select();}});
+</script>
+</body></html>
